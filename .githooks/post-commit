@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refresh the gitignored version.js stamp so the loading screen and About
+# dialog always show the current git commit. Activated per clone via: npm run hooks
+node source/version.mjs >/dev/null 2>&1 || true

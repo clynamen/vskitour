@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "strictNullChecks": true
+  },
+  "include": ["types/**/*.d.ts", "src/sim/**/*.js", "src/i18n/core.js", "worker/**/*.js"],
+  "exclude": ["dist", "node_modules"]
+}

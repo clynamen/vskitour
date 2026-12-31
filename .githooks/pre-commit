@@ -1,0 +1,42 @@
+#!/bin/sh
+# Pre-commit hook: syntax-check staged JS/MJS files and verify Biome formatting
+# and bug-catching lint rules on staged code files. Fails the commit on error.
+# Activated per clone via: npm run hooks
+
+set -e
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+# 1. Syntax check staged .js / .mjs files via Node.
+JS_LIST=$(printf '%s\n' "$STAGED" | grep -E '\.(js|mjs)$' || true)
+if [ -n "$JS_LIST" ]; then
+  printf '%s\n' "$JS_LIST" | tr '\n' '\0' | xargs -0 node source/check.mjs
+fi
+
+# 2. Format + lint check staged JS/MJS/TS/CSS/JSON files via Biome.
+FMT_LIST=$(printf '%s\n' "$STAGED" | grep -E '\.(js|mjs|ts|css|json)$' | grep -vE '^(dist/|node_modules/|assets/|migrations/|version\.js$|package-lock\.json$)' || true)
+if [ -n "$FMT_LIST" ]; then
+  BIOME="./node_modules/.bin/biome"
+  if [ ! -x "$BIOME" ]; then
+    echo "pre-commit: Biome not found at $BIOME — run 'npm ci' or 'npm install'." >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$FMT_LIST" | tr '\n' '\0' | xargs -0 "$BIOME" format --no-errors-on-unmatched; then
+    echo "" >&2
+    echo "pre-commit: Formatting check failed on staged file(s)." >&2
+    echo "Run: npx biome format --write <files>  (then re-stage and commit)" >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$FMT_LIST" | tr '\n' '\0' | xargs -0 "$BIOME" lint --no-errors-on-unmatched; then
+    echo "" >&2
+    echo "pre-commit: Lint check failed on staged file(s)." >&2
+    echo "Fix the reported issues above (then re-stage and commit)." >&2
+    exit 1
+  fi
+fi

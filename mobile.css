@@ -1,0 +1,787 @@
+.mobile {
+  display: none;
+}
+.phone {
+  --left: max(12px, env(safe-area-inset-left));
+  --right: max(12px, env(safe-area-inset-right));
+  --top: max(12px, env(safe-area-inset-top));
+  --bottom: max(14px, env(safe-area-inset-bottom));
+  --glass: #10283ce0;
+  --key: clamp(62px, 18vw, 75px);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.phone .mobile {
+  display: block;
+}
+.phone footer,
+.phone #hint,
+.phone #instructions,
+.phone kbd,
+.phone #status,
+.phone #event {
+  display: none;
+}
+.phone button {
+  font-family: inherit;
+  touch-action: manipulation;
+}
+.phone #phoneBar,
+.phone #phoneStats,
+.phone #phoneNote,
+.phone #pad button,
+.phone #kick {
+  position: fixed;
+  background: var(--glass);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px #0a274020;
+  border: 1px solid #ffffff40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phone #phoneBar {
+  top: var(--top);
+  right: var(--right);
+  padding: 2px;
+  max-width: calc(100vw - 130px);
+}
+.phone #phoneBar > button,
+.phone #reset {
+  height: 44px;
+  width: 42px;
+}
+.phone #settingsButton {
+  order: 3;
+}
+.phone #mode {
+  margin: 0;
+  padding: 0;
+  background: #08172970;
+}
+.phone #mode button {
+  height: 42px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.phone #phoneStats {
+  top: calc(var(--top) + 56px);
+  right: var(--right);
+  padding-left: 12px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 600;
+  max-width: calc(100vw - 138px);
+}
+.phone #reset {
+  flex-shrink: 0;
+}
+.phone #phoneNote {
+  top: calc(var(--top) + 131px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.phone #drive,
+.phone #pad {
+  display: contents;
+}
+.phone #pad button,
+.phone #kick {
+  bottom: var(--bottom);
+  height: var(--key);
+  width: var(--key);
+  border-radius: 50%;
+  font-size: 32px;
+  line-height: 1;
+  flex-direction: column;
+  gap: 2px;
+  touch-action: none;
+  padding: 0 0 6px;
+}
+.phone #pad button:after {
+  content: attr(data-label);
+  max-width: 48px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+.phone #pad [data-drive="left"] {
+  left: var(--left);
+}
+.phone #pad [data-drive="right"] {
+  left: calc(var(--left) + var(--key) + 8px);
+}
+.phone #pad [data-drive="forward"] {
+  right: var(--right);
+  bottom: calc(var(--bottom) + var(--key) + 8px);
+  color: #abf7df;
+}
+.phone #pad [data-drive="brake"] {
+  right: var(--right);
+  color: #ffd2aa;
+  font-size: 22px;
+  gap: 6px;
+  padding: 0;
+}
+.phone #pad button.held {
+  background: #a3f4dc;
+  color: #0a2335;
+  transform: scale(0.96);
+}
+.phone #kick {
+  left: var(--left);
+  bottom: calc(var(--bottom) + var(--key) + 14px);
+  border-radius: 24px;
+  width: 106px;
+  height: 46px;
+  color: #b4f7e7;
+  font-size: 12px;
+  flex-direction: row;
+  gap: 6px;
+  padding: 0;
+}
+.phone #kick:disabled {
+  opacity: 0.52;
+}
+.phone #jump {
+  position: fixed;
+  bottom: calc(var(--bottom) + var(--key) + 14px);
+  left: calc(var(--left) + 114px);
+  width: 84px;
+  height: 46px;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 24px;
+  font-size: 12px;
+  margin: 0;
+  background-color: var(--glass);
+  box-shadow: 0 2px 12px #0a274020;
+}
+.phone #gaugeValue {
+  font-size: 13px;
+}
+.phone #drive:has(#kick[hidden]) #jump {
+  left: var(--left);
+  width: 106px;
+}
+.phone #impactNote {
+  bottom: calc(var(--bottom) + var(--key) * 2 + 19px);
+  max-width: 94vw;
+  padding: 7px 12px;
+}
+body.phone #navigator {
+  width: 107px;
+  left: var(--left);
+  top: var(--top);
+  padding: 6px;
+  border-radius: 14px;
+  max-height: none;
+  overflow: visible;
+}
+.phone #navigator #seed,
+.phone:not(.mapOpen) #navigator nav,
+.phone:not(.mapOpen) #mapInfo {
+  display: none;
+}
+body.phone #navigator .row strong {
+  display: block;
+  font-size: 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+.phone #navigator > .row {
+  display: flex;
+  justify-content: center;
+}
+.phone #mapInfo .row {
+  display: flex;
+  justify-content: space-between;
+}
+.phone #mapFrame {
+  margin: 5px 0 0;
+  cursor: pointer;
+}
+.phone:not(.mapOpen) #mapFrame #mapRotate {
+  top: 4px;
+  left: 4px;
+  width: 26px;
+  height: 15px;
+}
+.phone:not(.mapOpen) #mapFrame #mapRotate::after {
+  width: 9px;
+  height: 9px;
+}
+.phone:not(.mapOpen) #mapFrame #mapRotate[aria-checked="true"]::after {
+  transform: translateX(11px);
+}
+.phone:not(.mapOpen) #northMark {
+  top: 4px;
+  right: 4px;
+  font-size: 10px;
+}
+.phone:not(.mapOpen) #northMark svg {
+  width: 13px;
+  height: 13px;
+}
+.phone:not(.mapOpen) #windBadge {
+  bottom: 4px;
+  right: 4px;
+  gap: 2px;
+  padding: 1px 4px;
+  font-size: 9px;
+}
+.phone:not(.mapOpen) #windBadge svg {
+  width: 10px;
+  height: 10px;
+}
+.phone.mapOpen #mapFrame #mapRotate {
+  width: 38px;
+  height: 22px;
+}
+.phone.mapOpen #mapFrame #mapRotate::after {
+  width: 16px;
+  height: 16px;
+}
+.phone.mapOpen #mapFrame #mapRotate[aria-checked="true"]::after {
+  transform: translateX(16px);
+}
+.phone #topo {
+  pointer-events: none;
+}
+.phone #summitFlag {
+  width: 10px;
+  height: 10px;
+}
+.phone #locator {
+  width: 9px;
+  height: 9px;
+}
+.phone #headingArrow {
+  width: 24px;
+  height: 24px;
+}
+.phone #shade {
+  position: fixed;
+  inset: 0;
+  background: #05162c68;
+  border-radius: 0;
+  height: 100%;
+  width: 100%;
+  z-index: 4;
+}
+body.phone.mapOpen #navigator {
+  width: min(86vw, 68dvh, 420px);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  padding: 12px;
+}
+.phone.mapOpen #navigator nav {
+  margin-top: 8px;
+}
+.phone.mapOpen #navigator button {
+  height: 44px;
+  font-size: 13px;
+}
+.phone aside {
+  display: none;
+}
+.phone.settingsOpen aside {
+  display: block;
+  position: fixed;
+  right: var(--right);
+  top: var(--top);
+  width: min(350px, 100vw - var(--left) - var(--right));
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  background: #10283cf7;
+  padding: 0 16px 16px;
+  z-index: 6;
+  overscroll-behavior: contain;
+}
+/* Buried Search keeps the avalanche panel closed even if the settings gear
+   is tapped mid-search; this must out-specify .phone.settingsOpen aside. */
+.phone.buried-search.settingsOpen aside {
+  display: none;
+}
+/* Tree LOD window: bottom sheet above the movement pad on phones. */
+.phone #lodPanel {
+  left: var(--right);
+  right: var(--right);
+  bottom: calc(var(--bottom) + var(--key) + 10px);
+  width: auto;
+  max-height: 40vh;
+  z-index: 5;
+}
+.phone #settingsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 17px;
+  position: sticky;
+  top: 0;
+  background: #10283c;
+  z-index: 1;
+  padding: 6px 0;
+}
+.phone #closeSettings {
+  height: 44px;
+  width: 58px;
+  font-size: 15px;
+  color: #abf7df;
+  font-weight: 600;
+}
+.phone #phoneOptions {
+  margin-bottom: 10px;
+}
+.phone aside nav button,
+.phone #release {
+  font-size: 13px;
+  height: 44px;
+}
+.phone aside select {
+  font-size: 16px;
+  height: 44px;
+}
+.phone aside #windDir {
+  height: 34px;
+  font-size: 13px;
+  width: auto;
+}
+.phone aside input {
+  height: 32px;
+  margin: 2px 0;
+}
+.phone aside .factorRow input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.phone aside #riskLayers button,
+.phone aside #riskViewNav button {
+  height: 34px;
+  font-size: 12px;
+}
+.phone aside .factorPick {
+  height: 32px;
+  font-size: 12px;
+}
+.phone :is(aside, #menuDialog) :is(.row, .winRow):has([role="switch"]) {
+  min-height: 44px;
+  margin: 0;
+}
+.phone :is(aside, #menuDialog) [role="switch"] {
+  position: relative;
+  width: 48px;
+  height: 28px;
+}
+.phone :is(aside, #menuDialog) [role="switch"]:before {
+  width: 22px;
+  height: 22px;
+}
+.phone :is(aside, #menuDialog) [role="switch"][aria-checked="true"]:before {
+  transform: translateX(20px);
+}
+.phone :is(aside, #menuDialog) [role="switch"]:after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.phone #touchHelp {
+  font-size: 13px;
+  color: #cee2f5;
+  line-height: 1.45;
+}
+.phone #peakMarker {
+  pointer-events: none;
+  width: 14px;
+  height: 14px;
+}
+.phone #peakMarker:after {
+  display: none;
+}
+@media (max-height: 540px) {
+  .phone {
+    --key: 59px;
+    --top: max(7px, env(safe-area-inset-top));
+    --bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .phone #phoneNote {
+    top: auto;
+    bottom: var(--bottom);
+    max-width: 42vw;
+    white-space: normal;
+    text-align: center;
+  }
+  body.phone #navigator {
+    width: 98px;
+  }
+  .phone #phoneStats {
+    top: calc(var(--top) + 52px);
+  }
+  .phone #kick {
+    bottom: calc(var(--bottom) + var(--key) + 8px);
+  }
+  .phone #jump {
+    bottom: calc(var(--bottom) + var(--key) + 8px);
+  }
+  .phone #impactNote {
+    bottom: calc(var(--bottom) + 64px);
+    left: 55%;
+    max-width: 34vw;
+  }
+  body.phone.mapOpen #navigator {
+    width: min(60dvh, 300px);
+    max-height: 94dvh;
+    overflow: auto;
+  }
+}
+@media (max-width: 370px) {
+  .phone #mode button {
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  .phone #phoneBar > button {
+    width: 38px;
+  }
+  body.phone #navigator {
+    width: 94px;
+  }
+  .phone #phoneStats {
+    font-size: 11px;
+  }
+}
+.phone #snowReport {
+  top: calc(var(--top) + 108px);
+  width: min(94vw, 330px);
+  font-size: 10px;
+  padding: 8px;
+  gap: 6px;
+}
+.phone #snowReport strong {
+  font-size: 12px;
+}
+.phone:has(#snowReport:not([hidden])) #phoneNote {
+  display: none;
+}
+@media (max-height: 540px) {
+  .phone #snowReport {
+    top: auto;
+    bottom: var(--bottom);
+    width: min(45vw, 314px);
+    left: 54%;
+    padding: 6px;
+    gap: 3px;
+  }
+  .phone #snowReport strong {
+    font-size: 10px;
+  }
+  #burialDialog {
+    padding: 16px;
+  }
+}
+/* Clean mobile tutorial layout: strip redundant chrome and keep touch controls unobstructed */
+body.phone.tutorial #navigator {
+  display: none !important;
+}
+body.phone.tutorial #phoneBar #mode,
+body.phone.tutorial #phoneBar #play {
+  display: none !important;
+}
+body.phone.tutorial.tut-types #phoneBar {
+  display: none !important;
+}
+body.phone.tutorial #phoneBar {
+  padding: 2px;
+  border-radius: 14px;
+}
+body.phone.tutorial #phoneBar > button {
+  height: 38px;
+  width: 38px;
+}
+body.phone.tutorial #tutorialCard {
+  left: var(--left);
+  right: var(--right);
+  width: auto;
+  min-width: 0;
+  max-width: calc(100% - var(--left) - var(--right));
+  transform: none;
+}
+body.phone.tutorial:is(.tut-ascent, .tut-descent) #tutorialCard {
+  top: var(--top);
+  bottom: auto;
+  right: calc(var(--right) + 50px);
+  max-width: calc(100% - var(--left) - var(--right) - 50px);
+  max-height: 36dvh;
+}
+body.phone.tutorial:is(.tut-ascent, .tut-descent) #snowReport {
+  top: auto;
+  bottom: calc(var(--bottom) + var(--key) + 68px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(68vw, 250px);
+}
+body.phone.tutorial:is(.tut-terrain, .tut-types) #tutorialCard {
+  top: auto;
+  bottom: var(--bottom);
+  max-height: 44dvh;
+}
+@media (max-height: 540px) {
+  body.phone.tutorial #tutorialCard {
+    max-height: 46dvh;
+    max-width: 54vw;
+    right: auto;
+  }
+  body.phone.tutorial:is(.tut-ascent, .tut-descent) #tutorialCard {
+    top: var(--top);
+    left: var(--left);
+    bottom: auto;
+  }
+  body.phone.tutorial:is(.tut-terrain, .tut-types) #tutorialCard {
+    bottom: var(--bottom);
+    left: var(--left);
+    top: auto;
+  }
+}
+/* Portrait phones: mobile.js moves #mpBadge into #navigator, so the player
+   list flows under the minimap instead of floating top-center. The badge may
+   grow wider than the narrow map column when the roster is expanded. */
+@media (orientation: portrait) {
+  body.phone #navigator #mpBadge {
+    position: static;
+    transform: none;
+    margin-top: 6px;
+    width: max-content;
+    min-width: 100%;
+    max-width: min(46vw, 240px);
+    align-items: stretch;
+  }
+  body.phone #navigator #mpToggle {
+    width: 100%;
+    justify-content: center;
+  }
+  body.phone #navigator #mpRoster {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+  /* Latching sprint switch, stacked above the kick-turn button. */
+  .phone #sprint {
+    position: fixed;
+    left: var(--left);
+    bottom: calc(var(--bottom) + var(--key) + 68px);
+    width: 106px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--glass);
+    border: 1px solid #ffffff40;
+    box-shadow: 0 2px 12px #0a274020;
+    color: #b4f7e7;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    z-index: 2;
+    touch-action: none;
+  }
+  .phone #sprint[aria-pressed="true"] {
+    background: #a3f4dc;
+    border-color: #a3f4dc;
+    color: #0a2335;
+  }
+  .phone #sprint:disabled {
+    opacity: 0.52;
+  }
+}
+
+/* Two-finger gestures must reach the game camera, not the browser's page
+   zoom (the canvas already has touch-action:none). Overlay chrome blocks
+   native gestures; scrollable panels keep vertical panning only, so
+   settings, dialogs and the tutorial card still scroll. Mirrors the
+   gesture-guard script in index.html. */
+.phone #phoneBar,
+.phone #phoneStats,
+.phone #phoneNote,
+.phone #navigator,
+.phone #mpBadge,
+.phone #mpRoster,
+.phone #impactNote,
+.phone #snowReport,
+.phone #mapFrame,
+.phone #gaugeValue,
+.phone #tutPins,
+.phone #summits,
+.phone #sprint,
+.phone button {
+  touch-action: none;
+}
+.phone :is(aside, dialog, #tutorialCard, #tutDetails, .labPanel),
+.phone :is(aside, dialog, #tutorialCard, #tutDetails, .labPanel) * {
+  touch-action: pan-y;
+}
+
+/* === Buried Search (compact / touch) === */
+/* Phone decluttering: the status overlays duplicate search-HUD info and
+   collide with the search panels, and the settings gear is inert mid-search
+   (mobile.js ignores its taps), so all three hide while a search runs. */
+.phone.buried-search #phoneStats,
+.phone.buried-search #phoneNote,
+.phone.buried-search #settingsButton {
+  display: none;
+}
+/* Top row: return button left, window selector right; it clears the phone
+   bar (pause / mode switch) above the HUD. The timer and the field/scenario
+   column leave the flow as fixed panels, so the row stays a single line. */
+.phone #bsTop {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  /* Clear the phone bar (50 px tall from var(--top)) above the HUD. */
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+}
+.phone #bsExit span {
+  /* Icon-only return button. */
+  display: none;
+}
+/* Window selector: switches the search HUD between the Search and Field
+   panels, driven by data-bs-tab on #buriedSearch. Only the buttons take
+   pointer events; the bar itself lets taps through. */
+.phone.buried-search #bsTabs {
+  display: flex;
+  gap: 4px;
+  background: #10283cd9;
+  border: 1px solid #ffffff36;
+  backdrop-filter: blur(16px);
+  border-radius: 12px;
+  padding: 3px;
+}
+.phone.buried-search #bsTabs button {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d4e4ee;
+}
+.phone.buried-search #bsTabs button[aria-pressed="true"] {
+  background: #13af96;
+  color: #06281f;
+  font-weight: 700;
+}
+/* Panel switching: two tabs. The Search tab (default — also while
+   data-bs-tab is absent) shows the LVS device and the countdown timer
+   together; the Field tab swaps both for the field/scenario column fixed
+   below the top row. */
+.phone.buried-search #bsRight {
+  display: none;
+}
+/* Search tab (default): the countdown timer sits fixed below the top row,
+   centered; the LVS device stays bottom-right, so the two never overlap. */
+.phone.buried-search #bsTimer {
+  display: flex;
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 102px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  min-width: min(230px, calc(100vw - 24px));
+  padding: 6px 12px 8px;
+}
+.phone.buried-search #buriedSearch[data-bs-tab="field"] #bsRight {
+  display: flex;
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 102px);
+  left: var(--left);
+  right: var(--right);
+  align-items: center;
+}
+.phone.buried-search #buriedSearch[data-bs-tab="field"] #bsDevice,
+.phone.buried-search #buriedSearch[data-bs-tab="field"] #bsTimer {
+  display: none;
+}
+.phone #bsClock {
+  font-size: 18px;
+}
+.phone #bsTimerLabels {
+  font-size: 8px;
+  height: 10px;
+}
+.phone #bsFieldRow {
+  padding: 6px 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.phone #bsFieldNav {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.phone #bsScenario {
+  padding: 6px 10px;
+  gap: 6px;
+  justify-content: center;
+}
+.phone #bsSize {
+  width: 84px;
+}
+/* Search tab: the LVS device sits above the pad's forward button (top edge
+   at var(--bottom) + 2*key + 8) so the two never overlap. */
+.phone #bsDevice {
+  right: var(--right);
+  bottom: calc(var(--bottom) + var(--key) * 2 + 20px);
+}
+.phone #bsLcd {
+  width: 118px;
+  height: 88px;
+}
+.phone #bsRange {
+  font-size: 24px;
+}
+.phone #bsArrow {
+  width: 32px;
+  height: 32px;
+}
+.phone #bsHint {
+  max-width: 46vw;
+  font-size: 12px;
+}
+@media (max-height: 540px) {
+  /* Landscape phones: the band between the top row and the pad is too short
+     for the whole LVS column (LCD + hint grows upward from its bottom anchor
+     and would cover the tab bar), so the hint detaches into a fixed bubble.
+     The countdown timer now shares the Search tab's top-center slot, so the
+     hint sits just below the timer (which spans roughly top+102px to
+     top+166px) instead of competing for the same space. Only visible on the
+     Search tab, where the device (and thus the hint) is shown. */
+  .phone.buried-search #bsHint {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top)) + 174px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: min(46vw, 300px);
+    text-align: center;
+  }
+}
+.phone #bsActions {
+  bottom: calc(var(--bottom) + 96px);
+  gap: 8px;
+}
+.phone #bsActions button {
+  padding: 10px 14px;
+}
+.phone #bsActions kbd {
+  display: none;
+}
+.phone #bsResultActions {
+  flex-direction: column;
+}

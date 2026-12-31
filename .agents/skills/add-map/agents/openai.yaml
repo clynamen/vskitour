@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add VSkitour Map"
+  short_description: "Build a playable VSkitour Real Tour from a GPX track"
+  default_prompt: "Use $add-map to turn this GPX track into a playable VSkitour map with local terrain, resort features and named peaks."

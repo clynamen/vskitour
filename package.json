@@ -1,0 +1,43 @@
+{
+  "name": "vskitour",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node source/check.mjs && npm run lint && npm run typecheck && node --test test/*.test.js",
+    "test:graphics": "node --test test/browser/graphics.mjs",
+    "pre_publish": "node --test test/browser/*.mjs",
+    "check": "node source/check.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.strict-sim.json",
+    "lint": "biome lint",
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "prestart": "node source/version.mjs",
+    "start": "python3 -m http.server 5173 --bind 127.0.0.1 --protocol HTTP/1.1",
+    "prephone": "node source/version.mjs",
+    "phone": "node source/phone-server.mjs",
+    "version:gen": "node source/version.mjs",
+    "analytics": "node analytics/server.mjs",
+    "hooks": "git config core.hooksPath .githooks",
+    "stage": "node source/build.mjs",
+    "build": "node source/build.mjs && cf build",
+    "dev": "node source/build.mjs && cf dev",
+    "predeploy": "npm run pre_publish",
+    "deploy": "node source/build.mjs && cf deploy"
+  },
+  "keywords": [],
+  "author": "clynamen",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "cf": "^1.4.0",
+    "es-module-lexer": "^2.3.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "7.1.2",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<gpx version="1.1" creator="VSkitour"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>duempfel route</name>
+    <trkseg>
+      <trkpt lat="47.68512580" lon="12.05720400">
+        <ele>997.9</ele>
+      </trkpt>
+      <trkpt lat="47.68551990" lon="12.05730040">
+        <ele>999.3</ele>
+      </trkpt>
+      <trkpt lat="47.68583695" lon="12.05725011">
+        <ele>1000.2</ele>
+      </trkpt>
+      <trkpt lat="47.68612882" lon="12.05706815">
+        <ele>1000.7</ele>
+      </trkpt>
+      <trkpt lat="47.68635858" lon="12.05674538">
+        <ele>1001.0</ele>
+      </trkpt>
+      <trkpt lat="47.68657007" lon="12.05651620">
+        <ele>1002.0</ele>
+      </trkpt>
+      <trkpt lat="47.68684949" lon="12.05673341">
+        <ele>1006.0</ele>
+      </trkpt>
+      <trkpt lat="47.68709472" lon="12.05701103">
+        <ele>1010.6</ele>
+      </trkpt>
+      <trkpt lat="47.68740466" lon="12.05690088">
+        <ele>1011.5</ele>
+      </trkpt>
+      <trkpt lat="47.68764413" lon="12.05717365">
+        <ele>1012.2</ele>
+      </trkpt>
+      <trkpt lat="47.68785834" lon="12.05745602">
+        <ele>1011.6</ele>
+      </trkpt>
+      <trkpt lat="47.68810362" lon="12.05716745">
+        <ele>1010.7</ele>
+      </trkpt>
+      <trkpt lat="47.68840603" lon="12.05701724">
+        <ele>1010.1</ele>
+      </trkpt>
+      <trkpt lat="47.68871644" lon="12.05691188">
+        <ele>1008.8</ele>
+      </trkpt>
+      <trkpt lat="47.68903344" lon="12.05685942">
+        <ele>1007.8</ele>
+      </trkpt>
+      <trkpt lat="47.68934997" lon="12.05689176">
+        <ele>1007.0</ele>
+      </trkpt>
+      <trkpt lat="47.68964111" lon="12.05708159">
+        <ele>1006.7</ele>
+      </trkpt>
+      <trkpt lat="47.68994867" lon="12.05720575">
+        <ele>1005.9</ele>
+      </trkpt>
+      <trkpt lat="47.69011384" lon="12.05752783">
+        <ele>1012.2</ele>
+      </trkpt>
+      <trkpt lat="47.69017269" lon="12.05799223">
+        <ele>1028.4</ele>
+      </trkpt>
+      <trkpt lat="47.69023153" lon="12.05845663">
+        <ele>1043.2</ele>
+      </trkpt>
+      <trkpt lat="47.69029039" lon="12.05892101">
+        <ele>1059.1</ele>
+      </trkpt>
+      <trkpt lat="47.69034923" lon="12.05938542">
+        <ele>1072.4</ele>
+      </trkpt>
+      <trkpt lat="47.69040807" lon="12.05984980">
+        <ele>1084.5</ele>
+      </trkpt>
+      <trkpt lat="47.69046691" lon="12.06031421">
+        <ele>1096.5</ele>
+      </trkpt>
+      <trkpt lat="47.69052575" lon="12.06077861">
+        <ele>1106.2</ele>
+      </trkpt>
+      <trkpt lat="47.69058459" lon="12.06124300">
+        <ele>1113.5</ele>
+      </trkpt>
+      <trkpt lat="47.69064342" lon="12.06170741">
+        <ele>1125.2</ele>
+      </trkpt>
+      <trkpt lat="47.69070225" lon="12.06217180">
+        <ele>1138.4</ele>
+      </trkpt>
+      <trkpt lat="47.69076108" lon="12.06263621">
+        <ele>1152.4</ele>
+      </trkpt>
+      <trkpt lat="47.69081992" lon="12.06310061">
+        <ele>1166.4</ele>
+      </trkpt>
+      <trkpt lat="47.69087874" lon="12.06356502">
+        <ele>1181.7</ele>
+      </trkpt>
+      <trkpt lat="47.69093757" lon="12.06402943">
+        <ele>1194.4</ele>
+      </trkpt>
+      <trkpt lat="47.69099639" lon="12.06449383">
+        <ele>1208.7</ele>
+      </trkpt>
+      <trkpt lat="47.69105522" lon="12.06495824">
+        <ele>1223.9</ele>
+      </trkpt>
+      <trkpt lat="47.69111404" lon="12.06542264">
+        <ele>1241.0</ele>
+      </trkpt>
+      <trkpt lat="47.69117285" lon="12.06588705">
+        <ele>1257.6</ele>
+      </trkpt>
+      <trkpt lat="47.69123167" lon="12.06635147">
+        <ele>1273.7</ele>
+      </trkpt>
+      <trkpt lat="47.69129049" lon="12.06681587">
+        <ele>1289.3</ele>
+      </trkpt>
+      <trkpt lat="47.69134930" lon="12.06728029">
+        <ele>1304.9</ele>
+      </trkpt>
+      <trkpt lat="47.69140811" lon="12.06774470">
+        <ele>1320.3</ele>
+      </trkpt>
+      <trkpt lat="47.69146691" lon="12.06820912">
+        <ele>1332.4</ele>
+      </trkpt>
+      <trkpt lat="47.69152572" lon="12.06867354">
+        <ele>1347.3</ele>
+      </trkpt>
+      <trkpt lat="47.69156540" lon="12.06898690">
+        <ele>1352.1</ele>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

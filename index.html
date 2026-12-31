@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>VSkitour · Ski touring</title>
+<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#132c45">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VSkitour">
+<script>
+// Two-finger gestures belong to the game camera, never to browser page
+// zoom. Scrollable panels (settings, dialogs, tutorial card) opt out and
+// keep native scrolling; everywhere else the browser gesture is blocked.
+// The CSS touch-action rules in mobile.css carry the same policy.
+(()=>{
+  const panOK=e=>e.target.closest?.('aside,dialog,#tutorialCard,#tutDetails,.labPanel')
+  document.addEventListener('gesturestart',e=>e.preventDefault())
+  document.addEventListener('touchmove',e=>{
+    if(e.touches.length>1&&!panOK(e))e.preventDefault()
+  },{passive:false})
+})()
+</script>
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{background:#7797b3;color:white;font:14px -apple-system,BlinkMacSystemFont,sans-serif}
+body>canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}body>canvas:active{cursor:grabbing}
+footer{position:fixed;left:3.3vw;display:flex;align-items:center;gap:12px}
+footer{bottom:4.7vh;gap:3px;padding:5px;border-radius:26px;background:#0d213baa;backdrop-filter:blur(16px);box-shadow:0 3px 14px #18394b22}
+button{color:white;background:none;border:none;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;cursor:pointer}
+button:hover{background:#ffffff33}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:fixed;bottom:calc(4.7vh + 8px);right:3.3vw;font-size:12px;letter-spacing:.3px;background:#142b427d;backdrop-filter:blur(12px);border-radius:24px;padding:9px 16px;transition:opacity .6s;pointer-events:none}
+#loading{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:12px;background:linear-gradient(#10283f,#426989 48%,#112a40);transition:opacity .42s ease,visibility .42s ease}
+#loading.done{opacity:0;visibility:hidden;pointer-events:none}
+.loadPeaks{position:absolute;inset:0;width:100%;height:100%;stroke:none;pointer-events:none}
+.loadCard{position:relative;width:min(528px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:22px 24px 16px;border-radius:22px;background:linear-gradient(155deg,#173951fa,#0b2034fa 70%);border:1px solid #ffffff30;box-shadow:0 22px 60px #04111e77;text-align:left;overscroll-behavior:contain}
+.loadBrand{display:inline-flex;align-items:center;gap:10px;font-size:21px;font-weight:700;letter-spacing:4px;color:#f6fbff}
+.loadBrand svg{width:42px;height:30px;stroke-width:3.2;color:#8af0db}
+.loadSub{margin:4px 0 16px;font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#b5cfe3}
+#loadTrack{height:4px;border-radius:99px;background:#ffffff1f;overflow:hidden}
+#loadFill{width:5%;height:100%;border-radius:99px;background:linear-gradient(90deg,#4fd1bc,#9ef7e3);transition:width .2s ease-out}
+.loadMeta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:12px;color:#cde1f2;text-align:left}
+#loadPct{font-weight:700;font-variant-numeric:tabular-nums;color:#9ef7e3;flex-shrink:0}
+#loadError{margin:14px 0 0;font-size:12px;color:#ffb996;line-height:1.45}
+.loadModeRow{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.loadModeRow button{
+  --accent:#7cebd5;
+  display:flex;align-items:center;gap:12px;width:100%;min-height:64px;height:auto;padding:12px 16px;
+  border:1px solid #ffffff30;border-radius:14px;background:linear-gradient(115deg,#274760,#1b374f);
+  font:650 15px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;text-align:left;color:#f5fbff;
+  transition:background .16s,border-color .16s,transform .12s;
+}
+.loadModeRow svg{flex:none;width:26px;height:26px;color:var(--accent)}
+.loadModeRow button::after{content:"";width:7px;height:7px;flex:none;margin-left:auto;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.65}
+#loadLearning{--accent:#94cdff}
+#loadBuriedSearch{--accent:#ffc58c}
+#loadDrawPath{--accent:#cab6ff}
+.loadModeRow button:disabled{background:#ffffff08;color:#aac0d2;border-color:#ffffff21;cursor:default}
+.loadModeRow button:disabled svg{opacity:.7}
+.loadModeRow button:disabled::after{opacity:.3}
+#loadStartTour:enabled{--accent:currentColor;background:linear-gradient(110deg,#63dfcb,#a2f5df);color:#082b37;border-color:transparent}
+.loadModeRow button:enabled:hover{border-color:var(--accent);background:#30526b}
+#loadStartTour:enabled:hover{background:#acfae6}
+.loadModeRow button:focus-visible{outline:3px solid white;outline-offset:2px}
+.loadModeRow button:enabled:active{transform:scale(.97)}
+#loadUpdate{width:100%;height:44px;margin-top:10px;border-radius:12px;background:linear-gradient(135deg,#ffca8a,#ffb35c);color:#3a2408;border:1px solid #ffca8a55;font:700 14px inherit;letter-spacing:.3px;cursor:pointer;box-shadow:0 6px 20px #ffb35c38;transition:filter .2s,transform .12s;animation:loadUpdatePulse 2s ease-in-out infinite}
+#loadUpdate:hover{filter:brightness(1.06)}
+#loadUpdate:active{transform:scale(.985)}
+#loadDefault{width:100%;height:44px;margin-top:10px;border-radius:12px;background:#ffffff18;color:#ffdaaa;border:1px solid #ffffff30;font:700 14px inherit;letter-spacing:.3px;cursor:pointer;transition:background .2s,transform .12s}
+#loadDefault:hover{background:#ffffff2e}
+#loadDefault:active{transform:scale(.985)}
+#loadInstall{width:100%;height:44px;margin-top:10px;border-radius:12px;background:#72e8d21c;color:#8af0db;border:1px solid #72e8d244;font:700 14px inherit;letter-spacing:.3px;cursor:pointer;transition:background .2s,transform .12s}
+#loadInstall:hover{background:#72e8d12e}
+#loadInstall:active{transform:scale(.985)}
+@keyframes loadUpdatePulse{0%,100%{box-shadow:0 6px 20px #ffb35c38}50%{box-shadow:0 6px 28px #ffb35c66}}
+#loadRetry{display:inline-flex;align-items:center;justify-content:center;width:auto;height:32px;margin-top:10px;padding:0 16px;border-radius:10px;background:#adf7e2;color:#0e2538;font:700 12px inherit}
+#loadRetry:hover{background:#ffffff}
+.loadNotice{margin-top:12px;padding:10px;border-radius:16px;background:#08182985;border:1px solid #ffbe8538}
+.loadNoticeRow{display:flex;align-items:center;gap:8px}
+.loadArrow{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:#ffffff14;color:#dcecf8;border:1px solid #ffffff22;display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.loadArrow:hover{background:#ffffff2e}
+.loadArrow svg{width:16px;height:16px}
+.loadCopy{flex:1;min-height:75px;display:flex;flex-direction:column;justify-content:center;text-align:left;padding:0 2px}
+#loadTag{font-size:10px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:#ffca8a;margin-bottom:5px}
+#loadMsg{margin:0;font-size:12.5px;line-height:1.48;color:#e3effa}
+.loadDots{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.loadDot{width:6px;height:6px;padding:0;border-radius:99px;background:#ffffff36;transition:width .18s,background .18s}
+.loadDot[aria-current=true]{width:18px;background:#ffca8a}
+.loadNameRow{display:flex;align-items:center;gap:10px;margin-top:14px;padding:7px 12px;border-radius:12px;background:#08182985;border:1px solid #ffffff26}
+.loadNameRow label{font-size:12px;font-weight:600;color:#b8d4ea;white-space:nowrap;border:0;margin:0;padding:0}
+#playerName{flex:1;min-width:0;width:auto;margin:0;padding:5px 8px;border:0;border-radius:7px;background:#ffffff12;color:#f6fbff;font:600 13px system-ui;outline:none;cursor:text}
+#playerName::placeholder{color:#8eb0cb;font-weight:400}
+#playerName:focus{background:#ffffff1f;box-shadow:0 0 0 2px #72e8d266}
+.loadNameNote{margin:5px 2px 0;font-size:11px;line-height:1.38;color:#9fc0da;text-align:left}
+.loadAck{display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:9px 11px;border-radius:12px;background:#1a2b3d99;border:1px solid #ffbe8544;text-align:left;font-size:11.5px;line-height:1.4;color:#e6f1fa;cursor:pointer}
+.loadAck input{flex-shrink:0;width:16px;height:16px;margin:2px 0 0;accent-color:#72e8d2;cursor:pointer}
+.loadAck strong{color:#ffd29d}
+.loadTelemetry{display:flex;align-items:flex-start;gap:8px;margin-top:8px;padding:7px 10px;border-radius:10px;background:#08182966;border:1px solid #ffffff1c;text-align:left;font-size:11px;line-height:1.38;color:#b8d4ea;cursor:pointer}
+.loadTelemetry input{flex-shrink:0;width:15px;height:15px;margin:1px 0 0;accent-color:#72e8d2;cursor:pointer}
+.loadLegalLinks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:11px;color:#9fc0da;width:100%}
+.loadLegalLinks>button{margin-right:auto}
+.loadLegalRight{display:inline-flex;align-items:center;gap:14px}
+.loadLegalLinks button{display:inline;width:auto;height:auto;padding:0;border-radius:0;background:none;color:#9ef2df;font:inherit;text-decoration:underline;cursor:pointer}
+.loadLegalLinks button:hover{background:none;color:white}
+.loadLegalLinks a{color:#9ef2df;text-decoration:underline}
+.loadLegalLinks a:hover{color:white}
+.loadLangRow{float:right;margin-top:2px}
+.loadLangRow .langFlag{width:34px;height:30px;padding:0}
+#langFlags{display:flex;align-items:center;gap:6px}
+.langFlag{font-size:17px;line-height:1;padding:4px 7px;border:0;border-radius:7px;background:transparent;cursor:pointer;opacity:.45;filter:grayscale(.55);transition:opacity .15s,filter .15s,background .15s,box-shadow .15s}
+.langFlag:hover{opacity:.8;filter:grayscale(.15);background:#ffffff12}
+.langFlag[aria-pressed="true"]{opacity:1;filter:none;background:#ffffff1f;box-shadow:0 0 0 2px #72e8d266}
+.langFlag:focus-visible{outline:none;box-shadow:0 0 0 2px #72e8d266}
+#menuLangFlags{display:flex;align-items:center;gap:6px}
+#menuDialog .winRow.menuLangRow{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff26}
+#menuDialog .langFlag{font-size:17px;font-weight:400;line-height:1}
+@media(max-width:520px){
+  #hint{bottom:14vh;right:auto;left:4vw}
+  #loading{padding:8px}
+  .loadCard{padding:16px 14px;max-height:calc(100dvh - 16px)}
+  .loadBrand{font-size:18px;letter-spacing:2px;gap:6px}
+  .loadBrand svg{width:32px}
+  #langFlags{gap:3px}
+  .loadLangRow .langFlag{width:29px}
+  .loadCopy{min-height:112px}
+  .loadModeRow{gap:8px;margin-top:12px}
+  .loadModeRow button{flex-direction:column;justify-content:center;text-align:center;padding:10px 4px;gap:6px;font-size:14px}
+  .loadModeRow button::after{display:none}
+  .loadNoticeRow{gap:4px}
+  .loadNotice{padding-inline:6px}
+  #playerName{font-size:16px}
+}
+@media(max-height:780px){
+  .loadCard{padding-block:12px}
+  .loadLegalLinks,.loadNameRow,.loadNotice,.loadAck,.loadModeRow{margin-top:8px}
+  .loadSub{margin:2px 0 10px}
+  .loadNotice{padding-block:6px}
+  .loadModeRow button{min-height:52px;padding-block:8px}
+}
+</style>
+<link rel="stylesheet" href="slope.css">
+<link rel="stylesheet" href="mobile.css">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<link rel="modulepreload" href="./src/main.js">
+<link rel="modulepreload" href="./node_modules/three/build/three.module.js">
+<link rel="modulepreload" href="./node_modules/three/build/three.core.js">
+<div id="mpBadge" hidden aria-label="Players on this map" data-i18n-aria="mp.label">
+<button type="button" id="mpToggle" aria-expanded="false"><span class="mpDot" aria-hidden="true"></span><span id="mpCount">1 / 10</span><svg class="mpChev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<div id="mpRoster" hidden><div id="mpMapLabel"></div><ul id="mpList"></ul><p id="mpVisibilityNote" data-i18n="mp.visibility">Names are visible to players on this map. Avoid using your real name.</p></div>
+</div>
+<div id="loading" role="status" aria-live="polite">
+<svg class="loadPeaks" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#60839d" d="M0 380 110 276 145 300 225 214 360 364 700 510 1040 378 1150 297 1220 336 1340 188 1440 294V900H0Z"/>
+  <path fill="#a5becf" d="M0 380 110 276 145 300 225 214 320 320 228 253 254 310 204 265 145 337 111 303Z M1150 422 1340 188 1440 294 1368 242 1395 303 1332 238 1260 365 1291 286Z"/>
+  <path fill="#335672" d="M0 485 78 407 112 432 244 354 420 535 858 612 1186 392 1232 438 1440 344V900H0Z"/>
+  <path fill="#1c405b" d="M0 410 168 521 258 505 650 755 1130 508 1270 539 1440 427V900H0Z"/>
+  <path fill="#102b43" d="M0 563 236 677 317 638 675 842 1078 712 1300 575 1440 537V900H0Z"/>
+</svg>
+<div class="loadCard">
+<div class="loadLangRow">
+<div id="langFlags" role="group" data-i18n-aria="load.language" aria-label="Language"></div>
+</div>
+<div class="loadBrand"><svg viewBox="0 0 42 30" aria-hidden="true"><path d="M6.5 4.5 13 13 21 25 29 13 35.5 4.5"/></svg>VSkitour</div>
+<p class="loadSub" data-i18n="load.subtitle">Alpine ski touring simulation</p>
+<div id="loadTrack" role="progressbar" aria-label="Loading progress" data-i18n-aria="load.progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5"><div id="loadFill"></div></div>
+<div class="loadMeta"><span id="loadStatus" data-i18n="load.status.loading">Loading game modules…</span><strong id="loadPct">5%</strong></div>
+<div class="loadNotice" aria-label="Backcountry safety notices" data-i18n-aria="load.notice.label">
+<div class="loadNoticeRow">
+<button type="button" id="loadPrev" class="loadArrow" aria-label="Previous message" data-i18n-aria="load.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+<div class="loadCopy">
+<span id="loadTag">Just a game</span>
+<p id="loadMsg">VSkitour is only a game and simplified simulation — never use it for real snowpack assessment, route planning, or mountain decisions.</p>
+</div>
+<button type="button" id="loadNext" class="loadArrow" aria-label="Next message" data-i18n-aria="load.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+</div>
+<div id="loadDots" class="loadDots" aria-label="Message indicator"></div>
+</div>
+<div class="loadNameRow">
+<label for="playerName" data-i18n="load.name.label">Your name</label>
+<input id="playerName" type="text" maxlength="20" placeholder="Leave blank for random name" data-i18n-placeholder="load.name.placeholder" autocomplete="nickname" spellcheck="false">
+</div>
+<p class="loadNameNote" data-i18n="load.name.note">Visible to other players on the same map and in room status — avoid using your real name.</p>
+<label class="loadAck" for="loadAckBox" hidden>
+<input id="loadAckBox" type="checkbox">
+<span><strong data-i18n="load.ack">I Understood:</strong><span data-i18n="load.ack.text"> VSkitour is a non-commercial game and simplified simulation — never use it for real snowpack assessment, route planning, or mountain safety decisions.</span></span>
+</label>
+<label class="loadTelemetry" for="loadTelemetryBox" hidden>
+<input id="loadTelemetryBox" type="checkbox" checked>
+<span data-i18n="load.telemetry">Send anonymous, cookieless gameplay telemetry (FPS &amp; play metrics, auto-deleted after 90 days; uncheck before Start to send nothing)</span>
+</label>
+<button type="button" id="loadUpdate" hidden data-i18n="load.update">Update available · Tap to install</button>
+<div class="loadModeRow">
+<button type="button" id="loadStartTour" disabled>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 20 9 6l4 7 3-5 7 12H1ZM6 11l3 2 2-3"/></svg>
+  <span data-i18n="load.startTour">Start Tour</span>
+</button>
+<button type="button" id="loadLearning" disabled>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+  <span data-i18n="load.learning">Learning</span>
+</button>
+<button type="button" id="loadBuriedSearch" disabled>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 11h2l2-4 2 6 1-2h1"/></svg>
+  <span data-i18n="load.buriedSearch">Buried Search</span>
+</button>
+<button type="button" id="loadDrawPath" disabled>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h8a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h8"/></svg>
+  <span data-i18n="load.drawPath">Draw Path</span>
+</button>
+</div>
+<button type="button" id="loadInstall" hidden data-i18n="load.install">Install for offline play</button>
+<button type="button" id="loadDefault" hidden data-i18n="load.default">Restart with default graphics</button>
+<div id="loadError" hidden><span id="loadErrorText"></span><div><button type="button" id="loadRetry" data-i18n="load.retry">Reload</button></div></div>
+<nav class="loadLegalLinks" aria-label="About and legal information">
+<button type="button" data-open-dialog="aboutDialog" data-i18n="load.about">About</button>
+<span class="loadLegalRight">
+<span class="gitVersion" title="Current git tag (on tagged commits), commit and date">dev</span>
+<a href="https://github.com/clynamen/vskitour" target="_blank" rel="noopener">GitHub</a>
+</span>
+</nav>
+<script src="version.js"></script>
+</div>
+</div>
+<script>
+(()=>{
+  const notices=[
+    {tagKey:'notice.1.tag',textKey:'notice.1.text',tag:'Just a game · 1 / 4',text:'VSkitour is only a game and simplified simulation — never use it for real snowpack assessment, route planning, or mountain decisions.'},
+    {tagKey:'notice.2.tag',textKey:'notice.2.text',tag:'Real risk · Europe · 2 / 4',text:'Avalanches claim roughly 100 lives every winter on average across Europe (EAWS), the vast majority during recreational ski touring and off-piste skiing.'},
+    {tagKey:'notice.3.tag',textKey:'notice.3.text',tag:'Real risk · United States · 3 / 4',text:'In the United States, avalanches kill about 25 to 27 people each winter on average (CAIC), with backcountry ski tourers and splitboarders among the most affected.'},
+    {tagKey:'notice.4.tag',textKey:'notice.4.text',tag:'Learn from professionals · 4 / 4',text:'The only valid way to learn safe ski touring, terrain assessment, and avalanche rescue is real-world training with certified mountain guides and professional instructors.'}
+  ]
+  const T=(key,fallback)=>(window.__t?window.__t(key):fallback)
+  let idx=0,timer=null
+  const tag=document.getElementById('loadTag'),msg=document.getElementById('loadMsg'),dots=document.getElementById('loadDots')
+  const fill=document.getElementById('loadFill'),status=document.getElementById('loadStatus'),pct=document.getElementById('loadPct'),track=document.getElementById('loadTrack')
+  const errBox=document.getElementById('loadError'),errText=document.getElementById('loadErrorText')
+  document.getElementById('loadRetry').onclick=()=>location.reload()
+  const dotBtns=notices.map((_,i)=>{
+    const b=document.createElement('button')
+    b.type='button';b.className='loadDot';b.setAttribute('aria-label','Message '+(i+1))
+    b.onclick=()=>show(i,true)
+    dots.appendChild(b)
+    return b
+  })
+  function show(next,manual){
+    idx=(next+notices.length)%notices.length
+    tag.textContent=T(notices[idx].tagKey,notices[idx].tag)
+    msg.textContent=T(notices[idx].textKey,notices[idx].text)
+    dotBtns.forEach((b,i)=>b.setAttribute('aria-current',String(i===idx)))
+    if(manual&&timer){clearInterval(timer);timer=null}
+  }
+  window.__refreshNotices=()=>show(idx,false)
+  show(0,false)
+  const nameInput=document.getElementById('playerName')
+  try{if(nameInput)nameInput.value=(localStorage.getItem('vskitour.playerName')||localStorage.getItem('vtour.playerName')||'').trim().slice(0,20)}catch{}
+  const telBox=document.getElementById('loadTelemetryBox')
+  try{if(telBox&&(localStorage.getItem('vskitour.telemetryOptOut')==='1'||localStorage.getItem('vtour.telemetryOptOut')==='1'))telBox.checked=false}catch{}
+  document.getElementById('loadPrev').onclick=()=>show(idx-1,true)
+  document.getElementById('loadNext').onclick=()=>show(idx+1,true)
+  const onKey=e=>{
+    if(document.querySelector('dialog[open]'))return
+    const el=document.getElementById('loading')
+    if(!el||el.classList.contains('done'))return
+    // Let the browser activate the focused control while keeping gameplay
+    // shortcuts (especially Space to jump) out of the loading screen.
+    if(e.target.closest?.('button,a,input')&&e.target!==nameInput){
+      e.stopImmediatePropagation()
+      return
+    }
+    if(e.target===nameInput){
+      if(e.code==='Enter'&&!e.repeat){
+        const startBtn=document.getElementById('loadStartTour')
+        if(startBtn&&!startBtn.disabled){e.preventDefault();e.stopImmediatePropagation();startBtn.click()}
+      }else{
+        e.stopImmediatePropagation()
+      }
+      return
+    }
+    if(e.code==='Tab')return
+    if(e.code==='ArrowLeft'){e.preventDefault();e.stopImmediatePropagation();show(idx-1,true)}
+    else if(e.code==='ArrowRight'){e.preventDefault();e.stopImmediatePropagation();show(idx+1,true)}
+    else if((e.code==='Enter'||e.code==='Space')&&!e.repeat){
+      const startBtn=document.getElementById('loadStartTour')
+      if(startBtn&&!startBtn.disabled){
+        e.preventDefault();e.stopImmediatePropagation();startBtn.click()
+      }
+    }else if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.stopImmediatePropagation()
+    }
+  }
+  window.addEventListener('keydown',onKey,true)
+  timer=setInterval(()=>show(idx+1,false),6000)
+  window.__showLoadError=(err,heading='Failed to load')=>{
+    if(status)status.textContent=heading
+    if(errText)errText.textContent=err?.message||String(err||'Unexpected startup error')
+    if(errBox)errBox.hidden=false
+  }
+  const onEarlyError=e=>{
+    if(window.__vskitourBooted)return
+    window.__showLoadError(e.error||e.reason||e.message)
+  }
+  window.addEventListener('error',onEarlyError)
+  window.addEventListener('unhandledrejection',onEarlyError)
+  const modTimer=setInterval(()=>{
+    if(window.__vskitourBooted)return
+    try{
+      const jsCount=performance.getEntriesByType('resource').filter(r=>/\.js(\?|$)/.test(r.name)).length
+      if(jsCount>0){
+        const p=Math.min(11,5+jsCount*0.22)
+        if(fill)fill.style.width=p.toFixed(1)+'%'
+        if(pct)pct.textContent=Math.round(p)+'%'
+        if(track)track.setAttribute('aria-valuenow',String(Math.round(p)))
+        if(status)status.textContent='Loading game modules… ('+Math.min(jsCount,30)+'/30)'
+      }
+    }catch{}
+  },150)
+  const stallTimer=setTimeout(()=>{
+    if(!window.__vskitourBooted){
+      window.__showLoadError('Loading game modules is taking longer than expected. Reload to retry.','Still loading modules…')
+    }
+  },12000)
+  window.__stopLoadBoot=()=>{
+    window.__vskitourBooted=true
+    clearInterval(modTimer)
+    clearTimeout(stallTimer)
+    window.removeEventListener('error',onEarlyError)
+    window.removeEventListener('unhandledrejection',onEarlyError)
+    if(errBox)errBox.hidden=true
+  }
+  window.__stopLoadNotices=()=>{
+    window.__stopLoadBoot()
+    if(timer){clearInterval(timer);timer=null}
+    window.removeEventListener('keydown',onKey,true)
+  }
+})()
+</script>
+<div id="impactNote" role="status" hidden></div>
+<section id="snowReport" hidden aria-label="Avalanche snow volume" data-i18n-aria="snow.label">
+<div><span data-i18n="snow.released">Released</span><strong id="released"></strong></div>
+<div><span data-i18n="snow.entrained">Picked up</span><strong id="entrained"></strong></div>
+<div><span data-i18n="snow.moving">Moving</span><strong id="moving"></strong></div>
+<div><span data-i18n="snow.deposited">Deposited</span><strong id="deposited"></strong></div>
+<div id="coverage" hidden></div>
+</section>
+<dialog id="burialDialog" aria-labelledby="burialTitle">
+<small data-i18n="burial.gameOver">GAME OVER</small>
+<h2 id="burialTitle" data-i18n="burial.title">Fully buried</h2>
+<p id="burialInfo"></p>
+<p id="burialDepth"></p>
+<button id="retry" autofocus data-i18n="burial.retry">Restart run</button>
+</dialog>
+<dialog id="buriedDialog" aria-labelledby="bsResultTitle">
+<small data-i18n="bs.title">Buried Search</small>
+<h2 id="bsResultTitle"></h2>
+<p id="bsResultInfo"></p>
+<p id="bsResultAssist"></p>
+<div class="row" id="bsResultActions">
+<button id="bsRetry" data-i18n="bs.retry">Retry</button>
+<button id="bsNew" data-i18n="bs.newSearch">New search</button>
+<button id="bsReturn" autofocus data-i18n="bs.returnTour">Return to tour</button>
+</div>
+<small data-i18n="bs.disclaimer">For play only. Not rescue training.</small>
+</dialog>
+<div id="summits" hidden aria-hidden="true"></div>
+<div id="tutPins" hidden aria-hidden="true"></div>
+<div id="peakMarker" hidden></div>
+<div id="gaugeValue" hidden></div>
+<section id="buriedSearch" hidden aria-label="Buried Search" data-i18n-aria="bs.title">
+  <div id="bsTop">
+    <button id="bsExit" title="Return to tour" data-i18n-title="bs.returnTour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7m-7-7h18"/></svg><span data-i18n="bs.returnTour">Return to tour</span></button>
+    <nav id="bsTabs" aria-label="Search panels" data-i18n-aria="bs.tabs">
+      <button id="bsTabSearch" type="button" aria-pressed="true" data-i18n="bs.tabSearch">Search</button>
+      <button id="bsTabField" type="button" aria-pressed="false" data-i18n="bs.tabField">Field</button>
+    </nav>
+    <div id="bsTimer" role="timer" aria-label="Time remaining">
+      <div id="bsTimerRow">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+        <span id="bsClock">15:00</span>
+      </div>
+      <div id="bsTimerScale">
+        <div id="bsTimerTrack"><i id="bsTimerBar"></i></div>
+        <div id="bsTimerLabels">
+          <span id="bsLabelExtract" data-i18n="bs.extractionTime">rough extraction time</span>
+          <span id="bsLabelSearch" data-i18n="bs.searchTime">rough search time</span>
+        </div>
+      </div>
+    </div>
+    <div id="bsRight">
+      <div id="bsFieldRow">
+        <span id="bsFieldLabel" data-i18n="bs.field">Signal field</span>
+        <nav id="bsFieldNav" aria-label="Signal field view" data-i18n-aria="bs.field">
+          <button id="bsFieldOff" aria-pressed="true" data-i18n="bs.off">Off</button>
+          <button id="bsField2d" aria-pressed="false" data-i18n="bs.twoD">2D</button>
+          <button id="bsFieldIso" aria-pressed="false" data-i18n="bs.isolines">2D isolines</button>
+          <button id="bsField3d" aria-pressed="false" data-i18n="bs.threeD">3D</button>
+        </nav>
+        <span id="bsAssisted" hidden data-i18n="bs.assistedFlag">Assisted</span>
+      </div>
+      <div id="bsScenario">
+        <label for="bsSize" data-i18n="bs.size">Avalanche size</label>
+        <input id="bsSize" type="range" min="0.5" max="4" step="0.1" value="3" />
+        <output id="bsSizeVal" for="bsSize">3.0×</output>
+        <button id="bsNewScenario" type="button" data-i18n-title="bs.newScenarioHint" title="Spawn a new avalanche with this size" data-i18n="bs.newScenario">New scenario</button>
+      </div>
+    </div>
+  </div>
+  <div id="bsDevice">
+    <div id="bsLcd">
+      <svg id="bsArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 14h4v7h6v-7h4Z"/></svg>
+      <span id="bsRange">--</span>
+      <small id="bsMode" data-i18n="bs.search">SEARCH</small>
+    </div>
+    <span id="bsHint" role="status"></span>
+  </div>
+  <div id="bsActions">
+    <button id="bsSound" role="switch" aria-checked="true" aria-label="Sound" data-i18n-aria="bs.sound" title="Sound" data-i18n-title="bs.sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z"/></svg><span data-i18n="bs.sound">Sound</span></button>
+    <button id="bsKick" aria-keyshortcuts="K" data-i18n-title="aside.kickTurn.hint" title="Mirror your traverse across the uphill direction (K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 18 12a3 3 0 0 0-1-6H4m4-4L4 6l4 4"/></svg><span data-i18n="aside.kickTurn">Kick turn</span><kbd>K</kbd></button>
+    <button id="bsMark" aria-keyshortcuts="B" data-i18n-title="bs.markHint" title="Mark location (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i18n="bs.mark">Mark location</span><kbd>B</kbd></button>
+  </div>
+</section>
+<section id="navigator" aria-label="Topographic minimap" data-i18n-aria="nav.label">
+<div class="row"><span id="seed"></span><strong id="remaining"></strong></div>
+<div id="mapFrame"><div id="mapClip"><div id="mapSpin"><canvas id="topo" width="320" height="288" aria-label="North up. Orange diamond marks the summit. Teal dot and arrow mark the skier and their heading." data-i18n-aria="nav.canvas.label"></canvas><i id="summitFlag"></i><i id="locator"></i><i id="headingArrow" hidden></i></div></div><button type="button" id="mapRotate" role="switch" aria-checked="false" title="Switch between north-up and heading-up map" data-i18n-title="nav.rotateMap.hint" aria-label="Rotate map with heading" data-i18n-aria="nav.rotateMap"></button><div id="northMark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5m-4 4 4-4 4 4"/></svg><span>N</span></div><div id="windBadge" hidden title="Wind direction" data-i18n-title="nav.wind"><svg class="windIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg><svg class="windDir" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m0 0-5-5m5 5 5-5"/></svg><span id="windTag">NW</span></div><div id="teleportMenu" hidden><button type="button" id="teleportBtn" data-i18n="nav.teleport">Teleport here</button></div></div>
+<div id="mapInfo" hidden><div class="row"><span id="elevation"></span><span id="mapSize"></span></div></div>
+<div class="row" id="snowReading"><span><span data-i18n="nav.snowDepth">Snow depth</span> <span id="onPiste" hidden data-i18n="nav.piste">Piste</span></span><output id="snowDepth" aria-label="Snow depth" data-i18n-aria="nav.snowDepth">1.15 m</output></div>
+<nav aria-label="Tour options" data-i18n-aria="nav.tourOptions"><button id="generate" data-i18n="nav.newPeak">New peak</button></nav>
+</section>
+<div class="mobile" id="phoneBar"><button id="settingsButton" aria-label="Avalanche" data-i18n-aria="aside.label" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M3 12h12m4 0h2"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="18" r="2"/><circle cx="17" cy="12" r="2"/></svg></button></div>
+<div class="mobile" id="phoneStats"><span id="phoneInfo"></span></div>
+<div class="mobile" id="phoneNote"></div>
+<button id="shade" hidden aria-label="Return to game"></button>
+<aside aria-label="Avalanche" data-i18n-aria="aside.label">
+<div class="mobile" id="settingsHeader"><strong data-i18n="aside.label">Avalanche</strong><button id="closeSettings" data-i18n="aside.done">Done</button></div>
+<div class="mobile" id="phoneOptions"></div>
+<section id="realSettings" hidden>
+<div class="row mapRow"><span data-i18n="aside.gpxRoute">GPX route</span><button id="route" role="switch" aria-checked="false" aria-label="GPX route" data-i18n-aria="aside.gpxRoute"></button></div>
+<div class="row mapRow"><span data-i18n="aside.peakLabels">Peak &amp; hut labels</span><button id="showPeaks" role="switch" aria-checked="true" aria-label="Peak and hut labels" data-i18n-aria="aside.peakLabels"></button></div>
+<small data-i18n="aside.simulated">Simulated conditions · Game use only</small>
+</section>
+<div id="mapLoading" role="status" hidden></div>
+<div class="row"><span data-i18n="aside.slopeOverlay">Slope overlay</span><button id="overlay" role="switch" aria-label="Slope overlay" data-i18n-aria="aside.slopeOverlay" aria-checked="false" title="Slope overlay (O)" data-i18n-title="aside.slopeOverlay"></button></div>
+<div id="legend" hidden><div id="gradient"></div><div class="row"><span>0°</span><span>10°</span><span>20°</span><span>30°</span><span>40°</span><span>50°+</span></div></div>
+<div class="row mapRow"><span data-i18n="aside.avalancheLikelihood">Avalanche likelihood</span><button id="risk" role="switch" aria-label="Avalanche likelihood" data-i18n-aria="aside.avalancheLikelihood" aria-checked="false" aria-keyshortcuts="L" title="Avalanche likelihood (L)" data-i18n-title="aside.avalancheLikelihood"></button></div>
+<section id="riskPanel" hidden>
+<div class="row"><span id="riskMetric" data-i18n="aside.atSkis">At skis · per 10 m</span><output id="chance">0%</output></div>
+<div id="riskSub" class="riskSub" hidden></div>
+<div id="riskLegend"><div id="riskGradient"></div><div id="riskTicks" class="row"><span>0%</span><span>5%</span><span>10%</span><span>15%</span><span>20%</span><span>25%+</span></div></div>
+<nav id="scenarioNav" aria-label="Snowpack" data-i18n-aria="aside.snowpack">
+<button id="settled" data-i18n="aside.settled">Settled</button><button id="drifted" aria-pressed="true" data-i18n="aside.drifted">Drifted</button><button id="storm" data-i18n="aside.storm">Storm</button><button id="spring" data-i18n="aside.spring">Spring</button>
+</nav>
+<div id="windRow" class="row">
+<span data-i18n="aside.windFrom">Wind from</span>
+<div class="windControl">
+<svg id="windArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m0 0-5-5m5 5 5-5"/></svg>
+<select id="windDir" aria-label="Wind direction" data-i18n-aria="aside.windDirection">
+<option value="NW" selected>NW</option><option value="N">N</option><option value="NE">NE</option><option value="E">E</option>
+<option value="SE">SE</option><option value="S">S</option><option value="SW">SW</option><option value="W">W</option>
+</select>
+</div>
+</div>
+<div class="riskHeading" data-i18n="aside.overlayLayer">Overlay layer</div>
+<nav id="riskLayers" aria-label="Avalanche factor overlay">
+<button data-layer="combined" aria-pressed="true" data-i18n="aside.combined">Combined</button>
+<button data-layer="wind" data-i18n="aside.wind">Wind</button>
+<button data-layer="aspect" data-i18n="aside.aspect">Aspect</button>
+<button data-layer="shape" data-i18n="aside.shape">Shape</button>
+<button data-layer="forest" data-i18n="aside.forest">Forest</button>
+<button data-layer="elev" data-i18n="aside.elev">Elev</button>
+<button data-layer="runout" data-i18n="aside.runout">Runout</button>
+</nav>
+<nav id="riskViewNav" aria-label="Factor visualization mode" data-i18n-aria="aside.factorViz" hidden>
+<button data-view="0" aria-pressed="true" title="Change in slab probability (Δp) caused by this factor here" data-i18n-title="aside.riskDp.hint" data-i18n="aside.riskDp">Risk Δp</button>
+<button data-view="1" aria-pressed="false" title="Raw physical terrain feature everywhere, even on flat snow" data-i18n-title="aside.terrain.hint" data-i18n="aside.terrain">Terrain</button>
+</nav>
+<div id="riskViewHint" hidden></div>
+<div id="riskBreakdown" aria-label="Factor breakdown at skis" data-i18n-aria="aside.breakdown">
+<div class="riskHeading"><span data-i18n="aside.atSkisFactor">At skis · factor impact</span> <span class="riskHint" data-i18n="aside.clickToView">(click to view)</span></div>
+<div class="factorRow baseRow"><span class="factorName"><span data-i18n="aside.slopeBaseline">Slope baseline</span> <em id="baseAngle">12°</em></span><span id="baseProb" class="factorVal">0.0%</span></div>
+<div class="factorRow" data-factor="wind"><input type="checkbox" checked aria-label="Enable wind factor" data-i18n-aria="aside.enableWind"><button type="button" class="factorPick"><span data-i18n="aside.wind">Wind</span><em data-state="wind">neutral</em></button><span class="factorVal" data-val="wind">0.0%</span></div>
+<div class="factorRow" data-factor="aspect"><input type="checkbox" checked aria-label="Enable aspect factor" data-i18n-aria="aside.enableAspect"><button type="button" class="factorPick"><span data-i18n="aside.aspect">Aspect</span><em data-state="aspect">neutral</em></button><span class="factorVal" data-val="aspect">0.0%</span></div>
+<div class="factorRow" data-factor="shape"><input type="checkbox" checked aria-label="Enable terrain shape factor" data-i18n-aria="aside.enableShape"><button type="button" class="factorPick"><span data-i18n="aside.shape">Shape</span><em data-state="shape">planar</em></button><span class="factorVal" data-val="shape">0.0%</span></div>
+<div class="factorRow" data-factor="forest"><input type="checkbox" checked aria-label="Enable forest and piste protection" data-i18n-aria="aside.enableForest"><button type="button" class="factorPick"><span data-i18n="aside.forest">Forest</span><em data-state="forest">open</em></button><span class="factorVal" data-val="forest">0.0%</span></div>
+<div class="factorRow" data-factor="elev"><input type="checkbox" checked aria-label="Enable elevation factor" data-i18n-aria="aside.enableElev"><button type="button" class="factorPick"><span data-i18n="aside.elev">Elev</span><em data-state="elev">mid</em></button><span class="factorVal" data-val="elev">0.0%</span></div>
+<button type="button" id="runoutNote" hidden data-i18n="aside.overheadStart">Overhead steep start zone above</button>
+</div>
+<button type="button" id="startTutorial" data-i18n="aside.tutorial">Interactive terrain learning</button>
+<small data-i18n="aside.disclaimer">Educational terrain-driven simulation. Not calibrated to real snowpacks. Never use for route planning.</small>
+</section>
+<div id="autoRow" class="row mapRow"><span data-i18n="aside.autoRelease">Auto release</span><button id="randomRelease" role="switch" aria-label="Auto release" data-i18n-aria="aside.autoRelease" aria-checked="true"></button></div>
+<label class="row" for="pitch"><span data-i18n="aside.localSlope">Local slope</span> <output id="angle">12°</output></label>
+<input id="pitch" type="range" min="0" max="45" value="12" step="1" aria-label="Local slope" data-i18n-aria="aside.localSlope">
+<div id="skiPanel" hidden>
+<nav aria-label="Turn length" data-i18n-aria="aside.turnLength">
+<button id="short" data-i18n="aside.short">Short</button><button id="auto" data-i18n="aside.auto">Auto</button><button id="wide" data-i18n="aside.wide">Wide</button>
+</nav>
+<div class="row" id="telemetry"><span data-i18n="aside.speed">Speed</span><strong><span id="speed">0</span> km/h</strong></div>
+</div>
+<nav id="climbPanel" aria-label="Travel direction" data-i18n-aria="aside.travelDirection">
+<button id="left" title="Traverse left" data-i18n-title="aside.traverseLeft" data-i18n="aside.left">← Left</button>
+<button id="up" data-i18n="aside.uphill">Uphill</button>
+<button id="right" title="Traverse right" data-i18n-title="aside.traverseRight" data-i18n="aside.right">Right →</button>
+</nav>
+<button id="kick" aria-keyshortcuts="K" title="Mirror your traverse across the uphill direction (K)" data-i18n-title="aside.kickTurn.hint">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 18 12a3 3 0 0 0-1-6H4m4-4L4 6l4 4"/></svg>
+<span data-i18n="aside.kickTurn">Kick turn</span><kbd>K</kbd>
+</button>
+<div id="status" role="status"></div>
+<label class="row" for="releaseKind"><span data-i18n="aside.release">Release</span>
+<select id="releaseKind" aria-label="Manual avalanche type" data-i18n-aria="aside.releaseType">
+<option value="auto" data-i18n="aside.naturalMix">Natural mix</option>
+<option value="loose" data-i18n="aside.looseSnow">Loose snow</option>
+<option value="pocket" data-i18n="aside.slabPocket">Slab pocket</option>
+<option value="wide" data-i18n="aside.wideSlab">Wide slab</option>
+<option value="glide" data-i18n="aside.glideSlab">Glide slab</option>
+</select></label>
+<button id="release" title="Trigger avalanche (V)" data-i18n-title="aside.triggerHint" aria-keyshortcuts="V">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l4 7 3-4 5 9M6 12l4 2 2-2M3 19h8m3 0h3m3 0h2"/></svg>
+<span data-i18n="aside.triggerAvalanche">Trigger avalanche</span><kbd>V</kbd>
+</button>
+<div id="event" role="status" hidden></div>
+<p class="mobile" id="touchHelp" data-i18n="aside.touchHelp">Hold Forward and a turn button together to climb diagonally. Drag the snow to look around, pinch to zoom and tap the map for tour options.</p>
+</aside>
+<footer>
+<button id="play" title="Pause (P)" data-i18n-title="footer.pause" aria-label="Pause" data-i18n-aria="footer.pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+<button id="reset" title="Reset view (R)" data-i18n-title="footer.resetView" aria-label="Reset view" data-i18n-aria="footer.resetView"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg></button>
+<button id="view" title="Hide panels (H)" data-i18n-title="footer.hidePanels" aria-label="Hide panels" data-i18n-aria="footer.hidePanels" aria-keyshortcuts="H"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+<button id="full" title="Toggle fullscreen (F)" data-i18n-title="footer.fullscreen" aria-label="Toggle fullscreen" data-i18n-aria="footer.fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+<button id="freeCamera" title="Free camera (C)" data-i18n-title="footer.freeCamera" aria-label="Free camera (C)" data-i18n-aria="footer.freeCamera" aria-keyshortcuts="C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button id="tutorialBtn" title="Interactive learning: Avalanche Types, Terrain, Trigger Lab, Ascent &amp; Descent" data-i18n-title="footer.tutorial.hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10 12 5l10 5-10 5-10-5Zm4 2v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg><span data-i18n="footer.tutorial">Learning</span></button>
+<button id="menuButton" title="Menu" data-i18n-title="footer.menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span data-i18n="footer.menu">Menu</span></button>
+</footer>
+<section id="tutorialCard" hidden aria-label="Avalanche likelihood learning" data-i18n-aria="tut.label">
+  <div class="tutTopRow">
+    <nav id="tutParts" aria-label="Learning chapters" data-i18n-aria="tut.chapters">
+      <button type="button" data-ch="1" aria-pressed="true" data-i18n="tut.ch1">1 · Types</button>
+      <button type="button" data-ch="2" aria-pressed="false" data-i18n="tut.ch2">2 · Terrain &amp; Δp</button>
+      <button type="button" data-ch="3" aria-pressed="false" data-i18n="tut.ch3">3 · Trigger Lab</button>
+      <button type="button" data-ch="4" aria-pressed="false" data-i18n="tut.ch4">4 · Ascent</button>
+      <button type="button" data-ch="5" aria-pressed="false" data-i18n="tut.ch5">5 · Descent</button>
+    </nav>
+    <span id="tutStep">1 / 5</span>
+    <button type="button" id="tutCollapse" title="Minimize learning card" data-i18n-title="tut.minimize" aria-label="Minimize learning card" data-i18n-aria="tut.minimize" aria-expanded="true">▾</button>
+    <button type="button" id="tutExit" title="Exit learning (Esc)" data-i18n-title="tut.exit" aria-label="Exit learning" data-i18n-aria="tut.exit" data-i18n="tut.exitLabel">Exit</button>
+  </div>
+  <div id="tutScroll">
+    <div id="tutDisclaimer" hidden>
+      <div class="tutHead"><span class="tutWarnBadge" data-i18n="tut.disclaimer.badge">Safety Disclaimer</span></div>
+      <h2 class="tutDiscTitle" data-i18n="tut.disclaimer.title">Simplified Simulation Only</h2>
+      <p class="tutDiscBody" data-i18n="tut.disclaimer.body">This interactive learning course illustrates ski-touring and avalanche terrain concepts strictly for gameplay. It is not calibrated to real snowpacks and must never be used for route planning, snowpack assessment, or real mountain decisions. Always learn from certified mountain guides and consult official avalanche bulletins.</p>
+      <button type="button" id="tutUnderstand" data-i18n="tut.understood">I Understood</button>
+    </div>
+    <div id="tutPart1Body">
+      <div class="tutHead"><span id="tutBadge"></span></div>
+      <h2 id="tutTitle"></h2>
+      <p id="tutBody"></p>
+      <dl id="tutFacts" hidden></dl>
+      <button type="button" id="tutMoreBtn" aria-expanded="false" aria-controls="tutDetails" hidden data-i18n="tut.moreDetails">More details ▾</button>
+      <div id="tutDetails" hidden></div>
+      <div class="tutActions">
+        <button type="button" id="tutAction" hidden></button>
+        <button type="button" id="tutAction2" hidden></button>
+      </div>
+      <div id="tutFeedback" role="status" hidden></div>
+    </div>
+    <div id="tutPart2Body" hidden>
+      <h2 class="labTitle" data-i18n="tut.lab.title">Press &amp; Trigger Lab</h2>
+      <p class="labIntro" data-i18n="tut.lab.intro">Click any point on the massif (or pick a test spot), dial the downward pressing force, and press the snow to test local and remote avalanche triggering.</p>
+      <div id="labPresets" aria-label="Test terrain presets" data-i18n-aria="tut.lab.presets">
+        <button type="button" data-preset="leeBowl" aria-pressed="true" data-i18n="tut.lab.leeBowl">East lee bowl</button>
+        <button type="button" data-preset="runoutBench" data-i18n="tut.lab.runoutBench">Flat bench (remote)</button>
+        <button type="button" data-preset="forestSlope" data-i18n="tut.lab.forestSlope">Dense conifers</button>
+        <button type="button" data-preset="rollover" data-i18n="tut.lab.rollover">West rollover</button>
+      </div>
+      <div id="labSpotInfo"></div>
+      <label class="labForceRow" for="labForce">
+        <span data-i18n="tut.lab.pressingForce">Pressing force</span>
+        <strong id="labForceVal">120 kg · Hard turn / fall</strong>
+      </label>
+      <input id="labForce" type="range" min="20" max="350" step="5" value="120" aria-label="Pressing force in kilograms" data-i18n-aria="tut.lab.forceKg">
+      <div class="labOdds">
+        <div><span data-i18n="tut.lab.localSlab">Local slab</span><strong id="labLocalPct">0%</strong></div>
+        <div><span data-i18n="tut.lab.remoteUpslope">Remote upslope</span><strong id="labRemotePct">0%</strong></div>
+        <div><span data-i18n="tut.lab.triggerChance">Trigger chance</span><strong id="labTotalPct">0%</strong></div>
+      </div>
+      <div class="labBtns">
+        <button type="button" id="labPress" title="Press snow at the marker (Space)" data-i18n-title="tut.lab.pressSnow.hint" data-i18n="tut.lab.pressSnow">Press snow</button>
+        <button type="button" id="labResetSnow" data-i18n="tut.lab.resetSnow">Reset snow</button>
+      </div>
+      <div id="labResult" class="labResult" role="status" hidden></div>
+    </div>
+  </div>
+  <div class="tutNav" id="tutNav">
+    <button type="button" id="tutPrev" data-i18n="tut.back">← Back</button>
+    <div id="tutDots" aria-label="Learning steps" data-i18n-aria="tut.steps"></div>
+    <button type="button" id="tutNext" data-i18n="tut.next">Next →</button>
+  </div>
+  <div class="tutNav labNav" id="labNav" hidden>
+    <button type="button" id="labPrev" data-i18n="tut.lab.prev">← Ch. 2</button>
+    <button type="button" id="labNext" data-i18n="tut.lab.next">Ch. 4 · Ascent →</button>
+  </div>
+</section>
+<div id="cameraBar" hidden>
+  <button id="exitCamera" title="Return to skier (Esc)" data-i18n-title="cam.return" data-i18n="cam.back">← Back to skier</button>
+  <span data-i18n-html="cam.desktop">Drag to orbit · Right-drag to pan · Scroll to zoom<br>WASD to move · Q/E down/up · Shift for speed</span>
+  <span data-i18n-html="cam.mobile">Drag to orbit · Pinch to zoom<br>Pan with two fingers</span>
+</div>
+<dialog id="pathDialog" aria-labelledby="pathTitle">
+  <div id="pathScene"><strong id="pathProgress" role="status" data-i18n="path.wait"></strong></div>
+  <div id="pathBar">
+    <button id="pathExit" data-i18n-aria="dev.backToGame">←</button>
+    <button id="pathPractice" data-i18n="path.practice"></button>
+    <button id="pathChallenge" data-i18n="path.challenge"></button>
+    <select id="pathMap" data-i18n-aria="menu.terrain"><option value="1" data-i18n="path.peaks"></option><option value="2" data-i18n="path.woods"></option><option value="0" data-i18n="menu.randomTerrain"></option></select>
+    <label id="pathSeedLabel" hidden><span data-i18n="studio.avalanche.seed"></span> <input type="number" id="pathSeed" min="3" max="999999" value="3"></label>
+  </div>
+  <div id="pathPanel">
+    <div id="pathExtra" hidden>
+      <div class="pathRow">
+        <button id="pathFit" data-i18n="studio.resetView"></button>
+        <select id="pathLayer" data-i18n-aria="aside.terrain"></select>
+        <button id="pathGuide" aria-controls="pathHelp" aria-expanded="false" data-i18n="path.guide"></button>
+      </div>
+      <div id="pathHelp" hidden><strong id="pathTitle" data-i18n="path.title"></strong> · 1 km²
+        <p id="pathHint"></p><p data-i18n="path.help"></p><p id="pathLegend" data-i18n="path.legend"></p>
+        <small data-i18n="path.warning"></small>
+      </div>
+    </div>
+    <div id="pathFeedback" hidden>
+      <div id="pathScores" aria-live="polite"></div>
+      <div id="pathReason"></div>
+      <div id="pathSteepNote"></div>
+      <div class="pathRow">
+        <button id="pathLocate" data-i18n="path.locate"></button>
+        <div id="pathReference" hidden><button id="pathToggle" data-i18n="path.toggle"></button><button id="pathOther" data-i18n="path.other"></button></div>
+      </div>
+    </div>
+    <div id="pathKey"></div>
+    <div id="pathStatus" aria-live="polite"></div>
+    <div id="pathActions" class="pathRow">
+      <button id="pathUp">↑ <span data-i18n="drive.ascent"></span></button>
+      <button id="pathDown">↓ <span data-i18n="path.down"></span></button>
+      <div id="pathTools">
+        <button id="pathUndo">↶ <span data-i18n="path.undo"></span></button>
+        <button id="pathDelete" data-i18n="path.delete"></button>
+      </div>
+      <button id="pathResults" aria-controls="pathFeedback" aria-expanded="false" data-i18n="path.results" hidden></button>
+      <button id="pathConfirm"><span data-i18n="path.done"></span> ✓</button>
+      <button id="pathSubmit" data-i18n="path.submit"></button>
+      <button id="pathNew" data-i18n="path.new"></button>
+    </div>
+    <div id="pathTest" hidden>
+      <output id="pathOutcome" aria-live="polite"></output>
+      <div class="pathRow">
+        <input id="pathForce" type="range" min="20" max="350" step="5" value="120" data-i18n-aria="tut.lab.pressingForce"><output id="pathKg" for="pathForce">120 kg</output>
+        <button id="pathReplay" data-i18n="studio.avalanche.replay" disabled></button>
+        <button id="pathClear" data-i18n="path.reset"></button>
+      </div>
+    </div>
+    <div id="pathMeta" class="pathRow">
+      <div id="pathConditions"><span id="pathForecast"></span><select id="pathWeather" data-i18n-aria="path.weather"></select></div>
+      <small data-i18n="path.simulation"></small>
+      <button id="pathPress" role="switch" aria-checked="false" hidden><i></i><span data-i18n="path.press"></span></button>
+      <button id="pathMore" aria-controls="pathExtra" aria-expanded="false" data-i18n-aria="path.more">•••</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="menuDialog" aria-labelledby="menuTitle">
+  <div class="row"><h2 id="menuTitle" data-i18n="menu.title">Menu</h2><button id="menuDismiss" aria-label="Close menu" data-i18n-aria="menu.close">×</button></div>
+  <nav id="world" aria-label="Terrain" data-i18n-aria="menu.terrain"><button id="tourMode" aria-pressed="true" data-i18n="menu.randomTerrain">Randomly generated terrain</button><button id="realMode" aria-pressed="false" data-i18n="menu.realTour">Real Tour</button></nav>
+<label class="row" for="realMap" id="menuMapRow" hidden><span data-i18n="menu.realMap">Real map</span>
+<select id="realMap" aria-label="Real map" data-i18n-aria="menu.realMap"></select></label>
+  <details id="settingsMenu">
+    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span data-i18n="menu.settings">Settings</span></summary>
+    <section id="graphics">
+      <label class="row" for="quality"><span data-i18n="menu.graphicsQuality">Graphics quality</span>
+      <select id="quality" aria-describedby="qualityNotice">
+      <option value="low" data-i18n="menu.low">Low</option>
+      <option value="medium" data-i18n="menu.medium">Medium</option>
+      <option value="high" data-i18n="menu.high">High</option>
+      <option value="ultra" data-i18n="menu.ultra">Ultra</option>
+      </select></label>
+      <small id="qualityNotice" role="status" hidden></small>
+    </section>
+    <div class="winRow"><span id="soundLabel" data-i18n="menu.sound">Sound effects</span><button type="button" id="soundEffects" role="switch" aria-checked="true" aria-labelledby="soundLabel"></button></div>
+    <details id="debugMenu">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><span data-i18n="menu.debug">Debug</span></summary>
+      <div class="winRow"><span id="debugVisibleLabel" data-i18n="menu.debug.visible">Show skier</span><button type="button" id="debugVisible" role="switch" aria-checked="true" aria-labelledby="debugVisibleLabel"></button></div>
+      <div class="winRow"><span id="debugAllColorLabel" data-i18n="menu.debug.allColor">Color all parts</span><button type="button" id="debugAllColor" role="switch" aria-checked="false" aria-labelledby="debugAllColorLabel"></button></div>
+      <div class="winRow"><span id="debugSkiColorLabel" data-i18n="menu.debug.skiColor">Ski debug color</span><button type="button" id="debugSkiColor" role="switch" aria-checked="false" aria-labelledby="debugSkiColorLabel"></button></div>
+      <label class="row" for="debugSkiSink"><span data-i18n="menu.debug.skiSink">Ski sink (m)</span>
+      <input type="range" id="debugSkiSink" min="0.01" max="0.06" step="0.001" value="0.028">
+      <output id="debugSkiSinkValue" for="debugSkiSink">0.028</output></label>
+      <div class="winRow"><span id="debugPowderLabel" data-i18n="menu.debug.powder">Powder spray</span><button type="button" id="debugPowder" role="switch" aria-checked="true" aria-labelledby="debugPowderLabel"></button></div>
+      <div class="winRow"><span id="debugShadowsLabel" data-i18n="menu.debug.shadows">Skier shadows</span><button type="button" id="debugShadows" role="switch" aria-checked="true" aria-labelledby="debugShadowsLabel"></button></div>
+      <div class="winRow"><button type="button" id="debugReset" data-i18n="menu.debug.reset">Reset debug options</button></div>
+    </details>
+  </details>
+  <details id="windowsMenu">
+    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg><span data-i18n="menu.windows">Windows</span></summary>
+    <div class="winRow"><span data-i18n="menu.minimap">Minimap</span><button id="winNavigator" role="switch" aria-checked="true" aria-label="Minimap visibility" data-i18n-aria="menu.minimap.vis"></button></div>
+    <div class="winRow" id="winRowAside"><span data-i18n="menu.avalanche">Avalanche</span><button id="winAside" role="switch" aria-checked="true" aria-label="Avalanche panel visibility" data-i18n-aria="menu.avalanche.vis"></button></div>
+    <div class="winRow"><span data-i18n="menu.driveControls">Drive controls</span><button id="winDrive" role="switch" aria-checked="true" aria-label="Drive controls visibility" data-i18n-aria="menu.driveControls.vis"></button></div>
+    <div class="winRow" id="winRowHeader"><span data-i18n="menu.header">Header</span><button id="winHeader" role="switch" aria-checked="true" aria-label="Header visibility" data-i18n-aria="menu.header.vis"></button></div>
+    <div class="winRow"><span data-i18n="menu.lod.title">Tree LOD</span><button id="winLod" role="switch" aria-checked="false" aria-label="Tree LOD window visibility" data-i18n-aria="menu.lod.vis"></button></div>
+  </details>
+  <button id="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span data-i18n="menu.restart">Restart</span></button>
+  <button id="openPath"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span data-i18n="path.title">Draw Path</span></button>
+  <button id="openBuriedSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 10 5l4 7 3-4 5 9M6 12l4 2 2-2M3 19h8m3 0h3m3 0h2"/><circle cx="12" cy="15" r="2"/></svg><span data-i18n="bs.title">Buried Search</span></button>
+  <button id="menuDevelopment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg><span data-i18n="menu.development">Development</span></button>
+  <button id="menuAbout" data-open-dialog="aboutDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg><span data-i18n="menu.about">About</span></button>
+  <div class="winRow menuLangRow"><span data-i18n="load.language">Language</span><div id="menuLangFlags" role="group" data-i18n-aria="load.language" aria-label="Language"></div></div>
+</dialog>
+<dialog id="mapSelectDialog" aria-labelledby="mapSelectTitle">
+  <div class="row"><h2 id="mapSelectTitle" data-i18n="mapSelect.title">Choose your terrain</h2><button id="mapSelectDismiss" aria-label="Close map selection" data-i18n-aria="menu.close">×</button></div>
+  <div id="mapSelectGrid" role="list"></div>
+</dialog>
+<dialog id="devMenu" aria-labelledby="devTitle">
+  <div class="row"><h2 id="devTitle">Development</h2><button id="devDismiss" aria-label="Close development menu">×</button></div>
+  <p>Inspect a model or test on an adjustable slope</p>
+  <details id="graphicsViews">
+    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="9" cy="9.5" r="1.5"/></svg>Graphics view</summary>
+    <button data-open="trees" aria-label="Trees"><svg viewBox="0 0 24 24"><path d="M12 2 5 12h3l-5 7h18l-5-7h3zM12 19v3"/></svg>Trees</button>
+    <button data-open="character" aria-label="Character"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="4"/><path d="M4 21v-3a8 7 0 0 1 16 0v3Z"/></svg>Character</button>
+    <button data-open="backpack" aria-label="Backpack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a4 4 0 0 1 8 0v2M6 21V9a6 6 0 0 1 12 0v12ZM4 13v6h16v-6M9 13h6v5H9z"/></svg>Backpack</button>
+    <button data-open="rocks" aria-label="Rocks"><svg viewBox="0 0 24 24"><path d="m2 16 4-9 9-4 7 11-4 6H5zM6 7l7 5 2-9m-2 9-2 8m2-8 9 2"/></svg>Rocks</button>
+    <button data-open="lakes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 5-7 5 7 4-5 4 5M2 14q2.5-3 5 0t5 0 5 0 5 0M2 19q2.5-3 5 0t5 0 5 0 5 0"/></svg>Lakes</button>
+    <button data-open="huts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 12 3l10 9M5 10v11h14V10M10 21v-7h4v7M16 6V3h3v6"/></svg>Huts</button>
+    <button data-open="gnifetti" aria-label="Gnifetti hut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V9l7-5 7 5v12M3 21h18M10 21v-6h4v6M12 4V2h5l-2 2 2 2h-5"/></svg>Gnifetti hut</button>
+    <button data-open="snow" aria-label="Snow surface"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17 8 7l4 6 3-4 7 8M2 21h20M6 13l2 2m8-6 2 2"/></svg>Snow surface</button>
+  </details>
+  <button data-open="impact" aria-label="Rock impact"><svg viewBox="0 0 24 24"><path d="M2 19h20l-3-9-5 2-2 7M3 5l7 6M4 12h6V6M15 3l-2 4m8-1-4 2"/></svg>Rock impact</button>
+  <button data-open="kickturn" aria-label="Kick turn"><svg viewBox="0 0 24 24"><path d="M3 19 18 12a3 3 0 0 0-1-6H4m4-4L4 6l4 4"/></svg>Kick turn</button>
+  <button data-open="avalanches" aria-label="Avalanches"><svg viewBox="0 0 24 24"><path d="M2 16 10 4l5 8 3-4 4 7M3 20h8m4 0h6M8 16h8"/></svg>Avalanches</button>
+  <button data-open="speed" aria-label="Speed view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6M7 17h10"/></svg>Speed view</button>
+  <button id="local_testing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 16 5h5v14H3Zm8-9 5 3 5-2"/></svg>local_testing</button>
+  <button id="perfToggle" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 15l4-5 4 3 6-8"/></svg>Performance HUD</button>
+</dialog>
+<section id="studio" hidden aria-label="Development scenes">
+  <div id="studioTop">
+    <button id="leaveStudio" aria-label="Back to game"><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7m-7-7h18"/></svg>Back to game</button>
+    <nav aria-label="Development scene">
+      <button data-scene="trees">Trees</button><button data-scene="character">Character</button><button data-scene="backpack">Backpack</button><button data-scene="rocks">Rocks</button><button data-scene="lakes">Lakes</button><button data-scene="huts">Huts</button><button data-scene="gnifetti">Gnifetti hut</button><button data-scene="snow">Snow surface</button><button data-scene="impact">Rock impact</button><button data-scene="kickturn">Kick turn</button><button data-scene="avalanches">Avalanches</button><button data-scene="speed">Speed view</button>
+    </nav>
+  </div>
+  <div id="studioBottom">
+    <div id="impactLab" class="labPanel" hidden>
+      <div class="labRow">
+        <label>Speed <input id="hitSpeed" type="number" min="5" max="90" value="45"> km/h</label>
+        <label title="0° is head-on. Change the sign to hit the other side.">Impact <input id="hitAngle" type="number" min="-75" max="75" value="25">°</label>
+        <label>Slope <input id="hitSlope" type="number" min="0" max="40" value="15">°</label>
+        <button id="hitReset">Reset view</button>
+      </div>
+      <div class="labRow">
+        <label for="hitSize">Rock size</label>
+        <input id="hitSize" type="range" min="25" max="250" step="5" value="100">
+        <output id="hitScale" for="hitSize">100%</output>
+        <button id="hitDefault" title="Restore original rock size">Original size</button>
+      </div>
+      <div class="labRow">
+        <button id="hitPlay" class="labPlay">Play</button><button id="hitReplay">Replay</button>
+        <button id="hitContact">Jump to impact</button><button id="hitStep">Step</button>
+        <select id="hitRate" aria-label="Rock impact playback speed">
+          <option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option>
+        </select>
+      </div>
+      <div class="labRow"><output id="hitClock"></output><input id="hitTime" aria-label="Rock impact timeline" type="range" min="0" step="1" value="0"></div>
+      <div class="labRow"><output id="hitStats"></output></div>
+    </div>
+    <div id="kickLab" class="labPanel" hidden>
+      <div class="labRow">
+        <label>Slope <input id="kickSlope" type="number" min="0" max="45" step="1" value="36">°</label>
+        <label>Approach
+          <select id="kickApproach" aria-label="Kick turn approach angle">
+            <option value="75" selected>Diagonal +15°</option>
+            <option value="65">Steep +25°</option>
+            <option value="45">Very steep +45°</option>
+            <option value="90">Level 0°</option>
+            <option value="105">Downhill −15°</option>
+            <option value="120">Steep down −30°</option>
+          </select>
+        </label>
+        <select id="kickSide" aria-label="Kick turn direction">
+          <option value="1" selected>Right → Left</option>
+          <option value="-1">Left → Right</option>
+        </select>
+      </div>
+      <div class="labRow">
+        <button id="kickPlay" class="labPlay">Pause</button><button id="kickReplay">Replay</button>
+        <button id="kickStep">Step</button>
+        <select id="kickRate" aria-label="Kick turn playback speed">
+          <option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option>
+        </select>
+        <button id="kickReset">Side view</button><button id="kickTop">Top-down</button>
+      </div>
+      <div class="labRow"><output id="kickClock"></output><input id="kickTime" aria-label="Kick turn timeline" type="range" min="0" step="1" value="0"></div>
+      <div class="labRow"><output id="kickStats"></output></div>
+    </div>
+    <div id="speedLab" class="labPanel" hidden>
+      <div class="speedTelemetry" aria-live="polite">
+        <div class="speedMetric speedPrimary"><span>Speed</span><strong id="speedKmh">0.0 km/h</strong><em id="speedMs">0.00 m/s</em></div>
+        <div class="speedMetric"><span>Vert speed</span><strong id="speedVertMs">+0.00 m/s</strong><em id="speedVertMh">+0 m/h</em></div>
+        <div class="speedMetric"><span>Surface dist</span><strong id="speedSurface">0.0 m</strong></div>
+        <div class="speedMetric"><span>Aerial dist</span><strong id="speedAerial">0.0 m</strong></div>
+        <div class="speedMetric"><span>Elevation</span><strong id="speedVertical">+0.0 m</strong></div>
+      </div>
+      <div class="labRow">
+        <label for="speedSlope">Slope</label>
+        <input id="speedSlope" type="range" min="0" max="45" step="1" value="20" aria-label="Slope angle in degrees">
+        <input id="speedSlopeNum" type="number" min="0" max="45" step="1" value="20" aria-label="Slope degrees">°
+        <select id="speedMode" aria-label="Travel mode">
+          <option value="downhill" selected>Downhill</option>
+          <option value="ascent">Ascent</option>
+        </select>
+        <select id="speedStyle" aria-label="Movement style">
+          <option value="straight" selected>Straight tuck</option>
+          <option value="auto">Auto turns</option>
+          <option value="short">Short turns</option>
+          <option value="wide">Wide turns</option>
+          <option value="climb" hidden>Auto climb</option>
+          <option value="manual">Manual (WASD)</option>
+        </select>
+      </div>
+      <div class="labRow">
+        <button id="speedPlay" class="labPlay">Pause</button>
+        <button id="speedReset">Reset 0 m</button>
+        <button id="speedFollow">Follow view</button>
+        <button id="speedSide">Side view</button>
+        <span class="speedHint">W/A/S/D or arrows to steer · J sprint in ascent</span>
+      </div>
+    </div>
+    <div id="snowLab" class="labPanel" hidden>
+      <div class="labRow">
+        <label for="snowSlope">Slope</label>
+        <input id="snowSlope" type="range" min="0" max="45" step="1" value="35" aria-label="Slope angle in degrees">
+        <output id="snowSlopeOut" for="snowSlope">35°</output>
+        <label for="snowAspect" title="Rotation of the slope around the vertical axis. Sweep it to find the sun angle where the game shows streaky shading.">Aspect</label>
+        <input id="snowAspect" type="range" min="0" max="360" step="1" value="200" aria-label="Slope aspect in degrees">
+        <output id="snowAspectOut" for="snowAspect">200°</output>
+      </div>
+      <div class="labRow">
+        <label for="snowDebug">Isolate</label>
+        <select id="snowDebug" aria-label="Isolate snow shader octave">
+          <option value="0" selected>All octaves</option>
+          <option value="1">Swell only</option>
+          <option value="2">Flake only</option>
+          <option value="3">Chunk only</option>
+          <option value="4">Base noise only</option>
+          <option value="5">Fine noise only</option>
+        </select>
+        <button id="snowReset">Reset view</button>
+      </div>
+      <div class="labRow">
+        <label><input type="checkbox" id="snowBedrock" checked> Bedrock</label>
+        <label><input type="checkbox" id="snowCover" checked> Cover</label>
+        <select id="snowCoverMap" aria-label="Cover map">
+          <option value="vincent" selected>vincent</option>
+          <option value="sudelfeld">sudelfeld</option>
+          <option value="brendlkar">brendlkar</option>
+          <option value="duempfel">duempfel</option>
+        </select>
+        <label><input type="checkbox" id="snowRockShade" checked> Rock shadows</label>
+      </div>
+      <div class="labRow">
+        <label><input type="checkbox" id="snowTracks" checked> Ski tracks</label>
+        <label><input type="checkbox" id="snowAir" checked> Air haze</label>
+        <label><input type="checkbox" id="snowRelief" checked> Relief</label>
+      </div>
+      <div class="labRow">
+        <span class="speedHint">Orbit to a grazing angle to inspect the snow surface pattern. Sweep Slope and Aspect to reproduce the streaky shading the game shows on real maps. Use Isolate to identify which octave causes tiling, and the toggles to add the real-map ground terms (Cover samples the selected map at its finish).</span>
+      </div>
+    </div>
+    <div id="slideLab" class="labPanel" hidden>
+      <div class="labRow">
+        <select id="labKind" aria-label="Avalanche case">
+          <option value="last">Last release</option><option value="wide" selected>Wide slab</option>
+          <option value="pocket">Slab pocket</option><option value="loose">Loose snow</option>
+          <option value="glide">Glide slab</option>
+        </select>
+        <label>Slope <input id="labPitch" type="number" min="22" max="45" step="1" value="39">°</label>
+        <label>Seed <input id="labSeed" type="number" min="0" max="4294967295" step="1" value="63"></label>
+        <button id="labReset">Reset view</button>
+      </div>
+      <div class="labRow">
+        <label for="labDepth">Detached layer</label>
+        <input id="labDepth" type="range" min="1" max="115" step="1">
+        <output id="labThickness" for="labDepth"></output>
+        <button id="labAutoDepth" title="Restore the original seeded depth">Auto depth</button>
+      </div>
+      <div class="labRow">
+        <button id="labPlay" class="labPlay">Play</button><button id="labReplay">Replay</button>
+        <button id="labStep" title="Pause and advance one frame">Step</button>
+        <select id="labRate" aria-label="Avalanche playback speed">
+          <option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option>
+        </select>
+        <label><input id="labPowder" type="checkbox" checked>Powder</label>
+        <label><input id="labDebris" type="checkbox" checked>Slabs</label>
+        <label title="Pause on a depth change over 50 cm between adjacent cells"><input id="labTrap" type="checkbox" checked>Auto-pause &gt; 0.5 m</label>
+      </div>
+      <div class="labRow"><output id="labClock"></output><input id="labTime" aria-label="Avalanche timeline" type="range" min="0" value="0" step="1"></div>
+      <div class="labRow"><output id="labStats" title="Maximum cover depth and largest depth difference across a 0.5 m cell"></output><button id="labFocus" title="Pause and zoom in on the deepest accumulation">Inspect peak</button></div>
+    </div>
+    <div id="studioTools">
+      <select id="skierVariant" aria-label="Skier model" hidden></select>
+      <select id="outfit" aria-label="Ski outfit" hidden></select>
+      <select id="specimen" aria-label="Model or pose"></select>
+      <button id="posePause" hidden>Pause</button>
+      <button id="spin" aria-pressed="false">Auto orbit</button>
+      <label for="lightAngle">Light<input id="lightAngle" type="range" min="-180" max="180" value="-55" aria-label="Light angle"></label>
+      <button id="frameModel">Reset view</button>
+    </div>
+    <a id="studioCredit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+    <div id="studioHint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+  </div>
+  <div id="studioMessage" role="status" hidden></div>
+</section>
+
+<section id="lodPanel" aria-labelledby="lodTitle">
+  <div class="lodHead"><strong id="lodTitle" data-i18n="menu.lod.title">Tree LOD</strong><button type="button" id="lodClose" aria-label="Close tree LOD window" data-i18n-aria="menu.lod.close">×</button></div>
+  <div class="lodRow"><label for="lodR0" data-i18n="menu.lod.r0">Close detail distance</label><input id="lodR0" type="range" min="15" max="45" step="1" value="30"><output id="lodR0Out" for="lodR0">30 m</output></div>
+  <div class="lodRow"><label for="lodR1" data-i18n="menu.lod.r1">Mid detail distance</label><input id="lodR1" type="range" min="40" max="100" step="5" value="65"><output id="lodR1Out" for="lodR1">65 m</output></div>
+  <div class="lodRow"><label for="lodR2" data-i18n="menu.lod.r2">Far detail distance</label><input id="lodR2" type="range" min="100" max="250" step="5" value="165"><output id="lodR2Out" for="lodR2">165 m</output></div>
+  <div class="lodRow"><label for="lodR3" data-i18n="menu.lod.r3">Tree draw distance</label><input id="lodR3" type="range" min="300" max="600" step="10" value="480"><output id="lodR3Out" for="lodR3">480 m</output></div>
+  <div class="lodRow"><label for="lodRejoin" data-i18n="menu.lod.rejoin">Transition hysteresis</label><input id="lodRejoin" type="range" min="70" max="100" step="1" value="85"><output id="lodRejoinOut" for="lodRejoin">85 %</output></div>
+  <div class="lodRow"><label for="lodKeep2" data-i18n="menu.lod.keep2">Far branch density</label><input id="lodKeep2" type="range" min="20" max="45" step="1" value="24"><output id="lodKeep2Out" for="lodKeep2">24 %</output></div>
+  <div class="lodRow"><label for="lodKeep3" data-i18n="menu.lod.keep3">Distant branch density</label><input id="lodKeep3" type="range" min="25" max="50" step="1" value="30"><output id="lodKeep3Out" for="lodKeep3">30 %</output></div>
+  <div class="lodRow"><label for="lodWidth3" data-i18n="menu.lod.width3">Distant card width</label><input id="lodWidth3" type="range" min="1.2" max="1.7" step="0.01" value="1.42"><output id="lodWidth3Out" for="lodWidth3">1.42 ×</output></div>
+  <div class="lodRow"><label for="lodAlpha" data-i18n="menu.lod.alpha">Foliage alpha coverage</label><input id="lodAlpha" type="range" min="75" max="125" step="1" value="100"><output id="lodAlphaOut" for="lodAlpha">100 %</output></div>
+  <div class="lodRow"><label for="lodTrans" data-i18n="menu.lod.translucency">Backlit translucency</label><input id="lodTrans" type="range" min="50" max="150" step="1" value="100"><output id="lodTransOut" for="lodTrans">100 %</output></div>
+</section>
+
+<section id="drive" aria-label="Skier controls" data-i18n-aria="drive.label">
+<div id="driveModes">
+<nav aria-label="Control mode" data-i18n-aria="drive.controlMode">
+<button id="demo" aria-pressed="true" title="Automatic preview (M)" data-i18n-title="drive.demo.hint" data-i18n="drive.demo">Demo</button>
+<button id="autoFollow" hidden aria-pressed="false" aria-keyshortcuts="M" title="Follow the GPX track and kick turn on steep slopes (M)" data-i18n-title="drive.autoFollow.hint" data-i18n="drive.autoFollow">Auto follow</button>
+<button id="manual" aria-pressed="false" title="Control the skier (M)" data-i18n-title="drive.manual.hint" data-i18n="drive.manual">Manual</button>
+</nav>
+<nav id="mode" aria-label="Ski mode" data-i18n-aria="drive.skiMode">
+<button id="ascent" aria-pressed="true" data-i18n="drive.ascent">Ascent</button>
+<button id="descent" aria-pressed="false" data-i18n="drive.downhill">Downhill</button>
+</nav>
+</div>
+<div id="pad">
+<button data-drive="forward" title="Climb uphill" data-i18n-title="drive.forward.hint" aria-label="Forward" data-i18n-aria="drive.forward">W</button>
+<button data-drive="left" title="Go left" data-i18n-title="drive.left.hint" aria-label="Left" data-i18n-aria="drive.left">A</button>
+<button data-drive="brake" title="Step back" data-i18n-title="drive.back.hint" aria-label="Back" data-i18n-aria="drive.back">S</button>
+<button data-drive="right" title="Go right" data-i18n-title="drive.right.hint" aria-label="Right" data-i18n-aria="drive.right">D</button>
+<div id="instructions" data-i18n-html="drive.instructions">Hold to move<br>or use arrow keys</div>
+</div>
+<button id="jump" aria-keyshortcuts="Space" title="Tap to jump or hold for a higher jump (Space)" data-i18n-title="drive.jump.hint">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19Q12 -9 21 19M15 16l6 3 2-6"/></svg>
+<span data-i18n="drive.jump">Jump</span><kbd>Space</kbd>
+</button>
+<button id="sprint" hidden aria-pressed="false" title="Toggle 4× ascent speed (J)" data-i18n-title="drive.sprint.hint" aria-label="Sprint" data-i18n-aria="drive.sprint"><span data-i18n="drive.sprint">Sprint</span></button>
+<div id="distance" hidden></div>
+<label for="timeScale" class="row"><span id="rateLabel" data-i18n="drive.ascentSpeed">Ascent speed</span> <output id="rate">1×</output></label>
+<input id="timeScale" type="range" min="1" max="50" step="1" value="1" aria-labelledby="rateLabel">
+</section>
+<dialog id="aboutDialog" class="legalDialog" aria-labelledby="aboutTitle">
+  <div class="row"><h2 id="aboutTitle" data-i18n="about.title">About</h2><button type="button" data-close-dialog="aboutDialog" id="aboutDismiss" aria-label="Close about dialog" data-i18n-aria="about.close">×</button></div>
+  <nav class="legalTabs" role="tablist" aria-label="About sections" data-i18n-aria="about.tabs">
+    <button type="button" role="tab" data-legal-tab="about" aria-selected="true" data-i18n="about.tab.about">About</button>
+    <button type="button" role="tab" data-legal-tab="licenses" aria-selected="false" data-i18n="about.tab.licenses">Licenses</button>
+    <button type="button" role="tab" data-legal-tab="privacy" aria-selected="false" data-i18n="about.tab.privacy">Privacy / Datenschutz</button>
+    <button type="button" role="tab" data-legal-tab="impressum" aria-selected="false" data-i18n="about.tab.impressum">Impressum</button>
+  </nav>
+  <section data-legal-panel="about" role="tabpanel">
+    <p data-i18n="about.p1">VSkitour is a purely private, non-commercial hobby simulation for game use only (no ads, no donations, no paid features). Never use it for real snowpack assessment, route planning, or mountain safety decisions.</p>
+    <p data-i18n="about.p2">This game and website are not affiliated in any way with any sport club or institution. All links to external websites are provided solely for licensing and attribution purposes.</p>
+    <p><span data-i18n="about.version">Version</span> <span class="gitVersion">dev</span> · <a href="https://github.com/clynamen/vskitour" target="_blank" rel="noopener" data-i18n="about.githubRepo">GitHub repository</a></p>
+    <h3 data-i18n="about.multiplayer.title">Multiplayer &amp; Name Visibility</h3>
+    <p data-i18n="about.multiplayer.p">Your chosen player name is visible live to other players on the same map and in map room status. Please avoid entering your real name or personal information.</p>
+  </section>
+  <section data-legal-panel="licenses" role="tabpanel" hidden>
+    <h3 data-i18n="about.licenses.title">Licenses &amp; attributions</h3>
+    <p data-i18n="about.licenses.intro">Third-party software, assets, and geodata retain their own licenses. The notices below apply to the current files; mixed-source files are identified component by component.</p>
+    <p><a href="RESOURCES.md" target="_blank" rel="noopener" data-i18n="about.licenses.register">Full resource register</a> · <a href="LICENSE" target="_blank" rel="noopener">Project MIT License</a></p>
+    <nav class="licenseMenu" aria-label="License sections" data-i18n-aria="about.licenses.menu">
+      <a href="#license-project">Project</a>
+      <a href="#license-three">Three.js</a>
+      <a href="#license-feather">Feather Icons</a>
+      <a href="#license-makehuman">MakeHuman</a>
+      <a href="#license-polyhaven">Poly Haven</a>
+      <a href="#license-osm">OpenStreetMap</a>
+      <a href="#license-bavaria">Bavaria</a>
+      <a href="#license-tirol">Land Tirol</a>
+      <a href="#license-tinitaly">TINITALY</a>
+      <a href="#license-worlddem">WorldDEM-30</a>
+      <a href="#license-sentinel">Sentinel-2</a>
+      <a href="#license-development">Development tools</a>
+    </nav>
+
+    <section id="license-project" class="licenseEntry">
+      <h4>VSkitour code</h4>
+      <p>MIT License, copyright (c) 2026 clynamen. <a href="LICENSE" target="_blank" rel="noopener">Full license text</a>.</p>
+    </section>
+    <section id="license-three" class="licenseEntry">
+      <h4>Three.js r180</h4>
+      <p>Three.js Authors; MIT License. Includes OrbitControls, GLTFLoader, RoundedBoxGeometry, ImprovedNoise, and BufferGeometryUtils. <a href="THREE-LICENSE.txt" target="_blank" rel="noopener">Full license text</a> · <a href="https://github.com/mrdoob/three.js/tree/r180" target="_blank" rel="noopener">Source</a>.</p>
+    </section>
+    <section id="license-feather" class="licenseEntry">
+      <h4>Feather Icons</h4>
+      <p>Cole Bemis and contributors; the inline UI SVG includes Feather material, including the wind and rotate-cw paths. <strong>The MIT License (MIT), copyright (c) 2013-2023 Cole Bemis.</strong> <a href="FEATHER-LICENSE.txt" target="_blank" rel="noopener">Full license text</a> · <a href="https://github.com/feathericons/feather" target="_blank" rel="noopener">Source</a>.</p>
+    </section>
+    <section id="license-makehuman" class="licenseEntry">
+      <h4>MakeHuman base mesh</h4>
+      <p>Data Collection AB, Joel Palmius and Jonas Hauquier, 2020; CC0 1.0 for the base mesh asset. <a href="https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md" target="_blank" rel="noopener">MakeHuman asset terms</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>.</p>
+    </section>
+    <section id="license-polyhaven" class="licenseEntry">
+      <h4>Poly Haven textures</h4>
+      <p>Rock Face 03: Dario Barresi (photography), Rico Cilliers (processing). Snow Field Aerial: Rob Tuytel. Both are CC0 1.0. <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven license</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>.</p>
+    </section>
+    <section id="license-osm" class="licenseEntry">
+      <h4>OpenStreetMap</h4>
+      <p><strong>© OpenStreetMap contributors</strong>, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. This covers the OSM-derived components of <code>resort.json</code>, <code>zones.bin</code>, <code>summits.json</code>, <code>route.json</code>, and <code>source/*-route.gpx</code>. Route elevations and summit selection also use DEM data, which retains its own notices. <strong><code>horizon.bin</code> contains Copernicus elevation grids only and is not OSM/ODbL data.</strong> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Copyright and attribution</a> · <a href="https://osmfoundation.org/wiki/Licence/Attribution_Guidelines" target="_blank" rel="noopener">OSMF attribution guidelines</a>. Machine-readable per-file geodata notices and the ODbL offer ship at <a href="assets/LICENSE-geodata.txt" target="_blank" rel="noopener">assets/LICENSE-geodata.txt</a>.</p>
+    </section>
+    <section id="license-bavaria" class="licenseEntry">
+      <h4>Bavarian DGM1 and DOP20</h4>
+      <p><strong>Geobasisdaten: <a href="https://www.geodaten.bayern.de/" target="_blank" rel="noopener">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a> (Daten verändert), Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</strong></p>
+      <p>Applies to the Bavarian terrain and aerial-imagery components, including modified/resampled derivatives. <a href="https://www.geodaten.bayern.de/odd/m/3/html/nutzungsbedingungen.html" target="_blank" rel="noopener">Official terms</a> · <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1" target="_blank" rel="noopener">DGM1</a> · <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dop20rgb" target="_blank" rel="noopener">DOP20</a>.</p>
+    </section>
+    <section id="license-tirol" class="licenseEntry">
+      <h4>Land Tirol terrain and surface models</h4>
+      <p><strong>Datenquelle: Land Tirol - data.tirol.gv.at</strong> — modified (Daten verändert), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+      <p><a href="https://www.data.gv.at/datasets/0454f5f3-1d8c-464e-847d-541901eb021a" target="_blank" rel="noopener">Dataset metadata</a> · <a href="https://www.tirol.gv.at/data/nutzungsbedingungen/" target="_blank" rel="noopener">Land Tirol terms</a> · <a href="https://gis.tirol.gv.at/arcgis/services/Service_Public/terrain/MapServer/WCSServer" target="_blank" rel="noopener">WCS service</a>. The dataset metadata and terms identify CC BY 4.0 International; the service capabilities use the label “CC BY 4.0 AT”. Land Tirol’s terms also request reporting applications to opendata@tirol.gv.at and contain additional use restrictions; see the official terms.</p>
+    </section>
+    <section id="license-tinitaly" class="licenseEntry">
+      <h4>INGV TINITALY 1.1</h4>
+      <p><strong>Tarquini S., I. Isola, M. Favalli, A. Battistini, G. Dotta, (2023). TINITALY, a digital elevation model of Italy with a 10 meters cell size (Version 1.1). Istituto Nazionale di Geofisica e Vulcanologia (INGV). <a href="https://doi.org/10.13127/tinitaly/1.1" target="_blank" rel="noopener">https://doi.org/10.13127/tinitaly/1.1</a>.</strong></p>
+      <p><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified. Vincent also includes Copernicus GLO-30 void fill; see the WorldDEM-30 notice below. <a href="https://tinitaly.pi.ingv.it/Download_Area1_1.html" target="_blank" rel="noopener">Official source and terms</a>.</p>
+    </section>
+    <section id="license-worlddem" class="licenseEntry">
+      <h4>Copernicus WorldDEM-30 / GLO-30</h4>
+      <p><strong>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</strong></p>
+      <p>For unmodified source data: <strong>© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</strong></p>
+      <p><strong>The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.</strong></p>
+      <p>The Copernicus WorldDEM-30 is made available to the Users 'as is'. The User uses it under its own responsibility. Neither the Licensor nor any other legal entities in charge of the Copernicus programme or the delivery of Copernicus data and information under the Copernicus programme nor the Provider may be held liable for any type of damages resulting from the use of the Copernicus WorldDEM-30. The User will protect the Licensor and these legal entities and the Provider against any liability claim resulting from its use of the Copernicus WorldDEM-30.</p>
+      <p>Where the user grants to any Subsequent User the rights to distribute or communicate to the General Public the Copernicus WorldDEM-30, modified or not, he shall ensure that its Subsequent Users are bound by the above obligations.</p>
+      <p>User shall make sure not to convey the impression to the General Public that the user's activities are officially endorsed by the Provider, the Licensor or any other legal entities in charge of the Copernicus programme or the delivery of Copernicus data and information under the Copernicus programme.</p>
+      <p><a href="https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf" target="_blank" rel="noopener">Official WorldDEM-30 license</a> · <a href="https://copernicus-dem-30m.s3.amazonaws.com/readme.html" target="_blank" rel="noopener">Download source and license reference</a>.</p>
+    </section>
+    <section id="license-sentinel" class="licenseEntry">
+      <h4>Copernicus Sentinel-2</h4>
+      <p><strong>Contains modified Copernicus Sentinel data 2025.</strong> The affected cover/brightness products are cropped, resampled, filtered, and stylized. Scene links and the full source register are in <a href="RESOURCES.md" target="_blank" rel="noopener">RESOURCES.md</a>. <a href="https://documentation.dataspace.copernicus.eu/FAQ.html" target="_blank" rel="noopener">Copernicus attribution guidance</a>.</p>
+    </section>
+    <section id="license-development" class="licenseEntry">
+      <h4>Development tools and references (not redistributed)</h4>
+      <p>Blender (GPL software license and output terms), Python (PSF license), Node.js and npm (see their respective license notices), Biome (MIT OR Apache-2.0), Vite (MIT), TypeScript (Apache-2.0), Playwright (Apache-2.0), es-module-lexer (MIT), cf (MIT OR Apache-2.0), and @cloudflare/vite-plugin (MIT). Chrome and referenced games/videos are development references only; no game or video content is included. Full links and credits: <a href="RESOURCES.md" target="_blank" rel="noopener">RESOURCES.md</a>.</p>
+      <p>The Gnifetti hut model (<code>assets/huts/gnifetti.glb</code>) is an original project asset created with Mistral AI, generated procedurally by <code>source/gnifetti-model.mjs</code>.</p>
+    </section>
+  </section>
+  <section data-legal-panel="privacy" role="tabpanel" hidden>
+    <p>Information pursuant to Art. 13 GDPR (DSGVO) and § 25 TDDDG (German Telecommunications Digital Services Data Protection Act) for this purely private, non-commercial website.</p>
+    <h3>1. Controller · Verantwortlicher (Art. 4(7) GDPR)</h3>
+    <p class="legalAddress" data-legal-contact></p>
+    <h3>2. Hosting &amp; Content Delivery (Cloudflare)</h3>
+    <p>This site is hosted on <strong>Cloudflare Workers</strong> (Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA). When you access the site or open a multiplayer WebSocket, Cloudflare processes your IP address and technical connection metadata to deliver content and protect against abuse (Art. 6(1)(f) GDPR). Cloudflare acts as a processor under a Data Processing Addendum (Art. 28 GDPR); transfers to the USA are safeguarded via the EU–US Data Privacy Framework and Standard Contractual Clauses (Art. 44 ff. GDPR). Verbose Worker request logs and traces are disabled.</p>
+    <h3>3. No Cookies · Local Browser Storage (§ 25(2) No. 2 TDDDG)</h3>
+    <p>VSkitour sets <strong>no cookies</strong> and loads <strong>no third-party ads, analytics, CDNs, or external fonts</strong>. Only strictly necessary local preferences are saved in your browser (<code>localStorage</code> / <code>sessionStorage</code>): player nickname (<code>vskitour.playerName</code>), graphics quality preset (<code>vskitour.quality</code>), tree LOD tuning (<code>vskitour.lod</code>), sound effects (<code>vskitour.sound</code>), playback speed (<code>vskitour.speed.*</code>), telemetry opt-out (<code>vskitour.telemetryOptOut</code>), and startup retry guard (<code>vskitour.bootRetry</code>). Legacy <code>vtour.playerName</code>, <code>vtour.quality</code>, <code>vtour.speed.*</code>, and <code>vtour.telemetryOptOut</code> keys from earlier versions are read as fallbacks and removed when the corresponding preference is next saved. You can clear these anytime in your browser settings.</p>
+    <h3>4. Anonymous Gameplay Telemetry (<code>/api/events</code>)</h3>
+    <p>To diagnose performance and gameplay bugs (Art. 6(1)(f) GDPR), the client sends cookieless session metrics (random per-tab session ID, device category, viewport size, average FPS, active play time, and gameplay events) to Cloudflare D1 only after you click Start. The coarse country code is not sent by the client: Cloudflare derives it from the connection IP at the edge (<code>request.cf.country</code>), and only that code is stored — the IP address itself is not stored in D1. No names or cross-session identifiers are stored in D1. Stored records are <strong>automatically deleted after 90 days</strong>.</p>
+    <label class="privacyToggle" for="telemetryOptOut">
+      <input id="telemetryOptOut" type="checkbox">
+      <span><strong>Opt out of anonymous gameplay telemetry</strong> (stored locally in your browser; stops sending <code>/api/events</code> immediately).</span>
+    </label>
+    <h3>5. Drop-in Multiplayer (<code>/api/multiplayer</code>)</h3>
+    <p>Multiplayer rooms run ephemerally in memory via Cloudflare Durable Objects and discard your session immediately on disconnect. Your nickname is sent inside the encrypted WebSocket connection (not in URL query strings) and is visible live to other players on the same map and in room status. Please avoid using your real name.</p>
+    <h3>6. Your Rights · Betroffenenrechte (Art. 15–22, 77 GDPR)</h3>
+    <p>You have the right to request access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), and to object to processing based on legitimate interests (Art. 21 GDPR), as well as the right to lodge a complaint with a German data protection supervisory authority (<em>Datenschutzaufsichtsbehörde</em>).</p>
+  </section>
+  <section data-legal-panel="impressum" role="tabpanel" hidden>
+    <p><strong>Angaben gemäß § 18 Abs. 1 MStV</strong><br><em>Information pursuant to § 18(1) of the German Interstate Media Treaty (MStV)</em></p>
+    <p>Rein privates, nicht-kommerzielles Hobbyprojekt ohne Werbung, Spenden oder kommerzielle Angebote.<br><em>Purely private, non-commercial hobby project with no advertising, donations, or monetization.</em></p>
+    <h3>Verantwortlich für den Inhalt · Responsible Contact</h3>
+    <p class="legalAddress" data-legal-contact></p>
+    <h3>Sicherheitshinweis &amp; Haftung · Safety &amp; Liability</h3>
+    <p>VSkitour ist ausschließlich ein Spiel und eine stark vereinfachte Simulation. Die dargestellten Gelände-, Hangneigungs- und Lawinenmodelle sind nicht kalibriert und dürfen niemals für reale Tourenplanung, Schneedeckenbeurteilung oder Entscheidungen im alpinen Gelände verwendet werden.<br><em>VSkitour is strictly a game and a highly simplified simulation. The terrain, slope-angle, and avalanche models shown are not calibrated and must never be used for real route planning, snowpack assessment, or decisions in alpine terrain.</em></p>
+    <p>Trotz sorgfältiger inhaltlicher Kontrolle übernehmen wir keine Haftung für Inhalte externer Links; für den Inhalt verlinkter Seiten sind ausschließlich deren Betreiber verantwortlich.<br><em>Despite careful review, we assume no liability for the content of external links; the operators of linked pages are solely responsible for their content.</em></p>
+    <p>Dieses Spiel und diese Website sind in keiner Weise mit Sportvereinen oder Institutionen verbunden. Links zu externen Websites dienen ausschließlich Lizenz- und Namensnennungszwecken.<br><em>This game and website are not affiliated in any way with any sport club or institution. Links to external websites are provided solely for licensing and attribution purposes.</em></p>
+  </section>
+</dialog>
+<div id="hint" data-i18n="hint.orbit">Drag to orbit　·　Scroll to zoom</div>
+<script type="module">
+import('./src/main.js').catch(err=>{
+  console.error('Failed to load game modules:',err)
+  let retryNow=false
+  try{
+    const last=Number(sessionStorage.getItem('vskitour.bootRetry')||0)
+    if(Date.now()-last>15000){
+      sessionStorage.setItem('vskitour.bootRetry',String(Date.now()))
+      retryNow=true
+    }
+  }catch{}
+  if(retryNow){
+    const s=document.getElementById('loadStatus')
+    if(s)s.textContent='Connection interrupted · retrying…'
+    setTimeout(()=>location.reload(),450)
+  }else{
+    window.__showLoadError?.(err,'Failed to load game modules')
+  }
+})
+</script>
+<script>
+(()=>{
+  if(!('serviceWorker' in navigator))return
+  const updateBtn=document.getElementById('loadUpdate')
+  let updateWorker=null
+  let updateRequested=false
+  let refreshing=false
+
+  function showUpdate(worker){
+    updateWorker=worker
+    if(updateBtn)updateBtn.hidden=false
+  }
+
+  function applyUpdate(){
+    if(!updateWorker)return
+    updateRequested=true
+    if(updateBtn){updateBtn.disabled=true;updateBtn.textContent='Updating…'}
+    updateWorker.postMessage('SKIP_WAITING')
+  }
+
+  // Reload once the new SW takes control (only when the user triggered it),
+  // or once when an unbuilt dev SW clears a stale runtime cache.
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!updateRequested){
+      updateWorker=null
+      if(updateBtn)updateBtn.hidden=true
+      return
+    }
+    if(refreshing)return
+    refreshing=true
+    location.reload()
+  })
+  navigator.serviceWorker.addEventListener('message',e=>{
+    if(e.data?.type!=='DEV_CACHE_CLEARED'||refreshing)return
+    refreshing=true
+    location.reload()
+  })
+
+  if(updateBtn)updateBtn.addEventListener('click',applyUpdate)
+
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      // Force a check for a new SW version right now.
+      reg.update().catch(()=>{})
+
+      // A new SW is already waiting (installed on a previous visit).
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting)
+
+      // A new SW started installing while this page is open.
+      reg.addEventListener('updatefound',()=>{
+        const worker=reg.installing
+        if(!worker)return
+        worker.addEventListener('statechange',()=>{
+          if(worker.state==='installed'&&navigator.serviceWorker.controller){
+            showUpdate(worker)
+          }
+        })
+      })
+    }).catch(err=>{
+      console.warn('Service worker registration failed:',err)
+    })
+  })
+})()
+</script>
+<script type="module">
+import {t, setLanguage, getLanguage, applyTranslations, languages, onLanguageChange} from './src/i18n/i18n.js'
+
+// Expose translation function globally for inline scripts
+window.__t = t
+window.__i18n = {t, setLanguage, getLanguage, applyTranslations, languages, onLanguageChange}
+
+// Wire up language selectors: one flag button per language in each container
+// (load screen and Menu dialog), pressed state follows the active language.
+// Buttons are built from the languages list so adding a language only takes
+// one entry in i18n.js.
+function buildLangFlags(container){
+  if(!container)return
+  for(const lang of languages){
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'langFlag'
+    btn.dataset.lang = lang.code
+    btn.textContent = lang.flag
+    btn.title = lang.label
+    btn.setAttribute('aria-label', lang.label)
+    btn.addEventListener('click', ()=>setLanguage(lang.code))
+    container.appendChild(btn)
+  }
+  const syncFlags = ()=>{
+    for(const btn of container.children)
+      btn.setAttribute('aria-pressed', String(btn.dataset.lang===getLanguage()))
+  }
+  syncFlags()
+  onLanguageChange(syncFlags)
+}
+buildLangFlags(document.getElementById('langFlags'))
+buildLangFlags(document.getElementById('menuLangFlags'))
+
+// Apply translations to all data-i18n elements on load
+applyTranslations(document)
+
+// Re-apply translations when language changes (for dynamic content)
+onLanguageChange(()=>{
+  applyTranslations(document)
+  // Re-render loading notices if still on loading screen
+  if(window.__refreshNotices) window.__refreshNotices()
+})
+</script>
+</html>

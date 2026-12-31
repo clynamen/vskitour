@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.cloudflare/
+.wrangler/
+.dev.vars*
+.env*
+!.env.example
+.DS_Store
+/version.js
+
+# Local trailer recordings (media artifacts, not shipped)
+*trailer*.mp4
+trailer-frames/

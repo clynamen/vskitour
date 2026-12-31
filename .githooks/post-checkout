@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refresh the gitignored version.js stamp after branch switches/checkouts so
+# the displayed version always matches the checked-out commit.
+# Activated per clone via: npm run hooks
+node source/version.mjs >/dev/null 2>&1 || true
